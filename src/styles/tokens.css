@@ -1,0 +1,26 @@
+:root {
+  --bg: #151412;
+  --bg-elevated: #1b1a17;
+  --fg: #ece8df;
+  --fg-muted: #a39e93;
+  --line: rgba(236, 232, 223, 0.85);
+  --line-soft: rgba(236, 232, 223, 0.45);
+  --rule: rgba(236, 232, 223, 0.35);
+  --glow: #f5e9c8;
+
+  --font-serif: 'EB Garamond', 'Garamond', 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 48px;
+  --space-6: 96px;
+
+  --gutter: clamp(16px, 2.5vw, 32px);
+  --header-h: 52px;
+  --footer-h: 44px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

@@ -1,0 +1,41 @@
+.contact__intro {
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.2vw, 28px);
+  line-height: 1.35;
+}
+
+.contact__email {
+  display: inline-block;
+  margin: var(--space-2) 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(28px, 3.6vw, 48px);
+  line-height: 1.1;
+  border-bottom: 1px solid var(--rule);
+  transition: border-color 200ms var(--ease-out);
+  overflow-wrap: anywhere;
+}
+.contact__email:hover {
+  border-color: var(--fg);
+}
+
+.contact__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--fg-muted);
+  transition: color 200ms var(--ease-out);
+}
+.contact__link:hover {
+  color: var(--fg);
+}

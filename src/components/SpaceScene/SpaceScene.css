@@ -1,0 +1,81 @@
+.space-scene {
+  position: absolute;
+  inset: var(--header-h) 0 0 0;
+  width: 100%;
+  height: calc(100% - var(--header-h));
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.space-scene .twinkle {
+  animation-name: twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.space-scene .craft-bob {
+  animation: bob 8s ease-in-out infinite;
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.space-scene .astronaut-sway {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: sway 11s ease-in-out infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+.space-scene .glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glow 4.5s ease-in-out infinite;
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.space-scene .blink {
+  animation: blink-light 2.4s steps(1) infinite;
+}
+@keyframes blink-light {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0.15;
+  }
+}

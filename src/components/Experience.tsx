@@ -1,0 +1,52 @@
+import { site } from '../content/site';
+import { Section } from './Section';
+import './Experience.css';
+
+export function Experience() {
+  return (
+    <Section id="experience" index="02" title="Experience">
+      <ol className="timeline">
+        {site.experience.map((job) => (
+          <li key={`${job.org}-${job.start}`} className="timeline__item">
+            <p className="timeline__dates mono-meta">
+              {job.start === job.end ? job.start : `${job.start} — ${job.end}`}
+            </p>
+            <div>
+              <h3 className="timeline__role">
+                {job.role} <span className="timeline__org">· {job.org}</span>
+              </h3>
+              {job.location && <p className="timeline__loc">{job.location}</p>}
+              <ul className="timeline__points">
+                {job.points.map((pt) => (
+                  <li key={pt}>{pt}</li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <h3 className="section-subhead mono-meta">Education</h3>
+      <ol className="timeline">
+        {site.education.map((ed) => (
+          <li key={ed.school} className="timeline__item">
+            <p className="timeline__dates mono-meta">
+              {ed.start} — {ed.end}
+            </p>
+            <div>
+              <h3 className="timeline__role">
+                {ed.degree} <span className="timeline__org">· {ed.school}</span>
+              </h3>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <p className="resume-link">
+        <a className="text-link" href={site.resumeUrl} target="_blank" rel="noreferrer">
+          Download full résumé (PDF) ↗
+        </a>
+      </p>
+    </Section>
+  );
+}

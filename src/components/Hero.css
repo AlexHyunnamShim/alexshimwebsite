@@ -1,0 +1,63 @@
+.hero {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  padding: calc(var(--header-h) + clamp(24px, 4vw, 48px)) var(--gutter) 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  pointer-events: none;
+}
+.hero > * {
+  pointer-events: auto;
+}
+
+.hero__headline {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(44px, 6.4vw, 104px);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  /* reserve two lines so the layout never jumps while typing */
+  min-height: 2.1em;
+  text-shadow: 0 0 24px var(--bg);
+}
+
+.hero__cursor {
+  display: inline-block;
+  margin-left: 0.02em;
+  font-style: normal;
+  animation: blink 1.05s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.hero__blurb {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: right;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .hero {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .hero__blurb {
+    text-align: left;
+    margin-top: 0;
+  }
+}
