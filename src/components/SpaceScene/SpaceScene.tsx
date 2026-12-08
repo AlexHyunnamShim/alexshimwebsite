@@ -1,6 +1,6 @@
-import { Earth } from './Earth';
 import { GroundHobbies, SkyHobbies } from './Hobbies';
 import { Moons } from './Moons';
+import { Planets } from './Planets';
 import { Journey } from './Journey';
 import { TripTracker } from './TripTracker';
 import { Starfield } from './Starfield';
@@ -36,7 +36,7 @@ export function SpaceScene() {
         </defs>
 
         <Starfield />
-        <Earth />
+        <Planets />
         <Moons />
         <SkyHobbies />
         <Surface />

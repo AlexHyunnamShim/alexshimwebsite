@@ -1,6 +1,8 @@
 import { site } from '../content/site';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useTypewriter } from '../hooks/useTypewriter';
+import { useDestination } from '../state/destination';
+import { PLANETS, type PlanetId } from './SpaceScene/planetData';
 import './Hero.css';
 
 function article(word: string) {
@@ -9,6 +11,7 @@ function article(word: string) {
 
 export function Hero() {
   const reduced = useReducedMotion();
+  const { dest, setDest } = useDestination();
   const { text } = useTypewriter(site.titles, { disabled: reduced });
   const [mainTitle] = site.titles;
   // Article follows the word being typed ("an Engineer" vs "a Cook").
@@ -31,6 +34,20 @@ export function Hero() {
         {site.blurb.map((line) => (
           <li key={line}>{line}</li>
         ))}
+        <li className="hero__dest">
+          <label htmlFor="destination">Destination</label>
+          <select
+            id="destination"
+            value={dest}
+            onChange={(e) => setDest(e.target.value as PlanetId)}
+          >
+            {PLANETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </li>
       </ul>
     </section>
   );

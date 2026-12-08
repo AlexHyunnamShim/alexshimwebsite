@@ -1,92 +1,95 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useDestination } from '../../state/destination';
 import { NsxFront, NsxRear } from './NsxCraft';
+import { PLANETS_BY_ID } from './planetData';
 import { DOTS } from './stipple';
-import { LEG_MS, PHASE_LABEL, pose, tripAt, type TripState } from './tripMath';
-
-/** With reduced motion the craft stays parked mid-trip. */
-const PARKED_MS = LEG_MS * 0.55;
-const TRAIL_SPAN = 0.22;
+import { Trip, formatKm, parkedSnapshot, type View } from './tripMath';
 
 interface Status {
-  phase: TripState['phase'];
+  label: string;
   percent: number;
-  kmToGo: number;
-}
-
-function trailPath(t: number, phase: TripState['phase']) {
-  // the trail stretches back toward where this leg began
-  const from = phase === 'inbound' ? Math.min(1, t + TRAIL_SPAN) : Math.max(0, t - TRAIL_SPAN);
-  const steps = 18;
-  let d = '';
-  for (let i = 0; i <= steps; i++) {
-    const p = pose(from + ((t - from) * i) / steps);
-    d += `${i ? 'L' : 'M'}${p.x.toFixed(1)},${(p.y + 12 * p.scale).toFixed(1)}`;
-  }
-  return d;
+  km: string;
 }
 
 /**
- * The craft's round trip, plus a hover / focus / tap tracker that shows how far along it is.
- * Animation writes straight to the DOM each frame; React only re-renders when the shown
- * numbers change.
+ * The craft's trips to the chosen planet, plus a hover / focus / tap tracker showing how far
+ * along it is. Animation writes straight to the DOM each frame; React only re-renders when
+ * the shown numbers change.
  */
-export function Journey({ tipRef }: { tipRef: React.RefObject<HTMLDivElement | null> }) {
+export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }) {
   const reduced = useReducedMotion();
+  const { dest } = useDestination();
+  const planet = PLANETS_BY_ID[dest];
+  const [trip] = useState(() => new Trip(PLANETS_BY_ID[dest]));
+  const planetRef = useRef(planet);
   const craftRef = useRef<SVGGElement>(null);
   const hitRef = useRef<SVGCircleElement>(null);
   const trailRef = useRef<SVGPathElement>(null);
-  const elapsedRef = useRef(0);
   const lingerRef = useRef<number | undefined>(undefined);
-  const [view, setView] = useState<'rear' | 'front'>('rear');
-  const [status, setStatus] = useState<Status>({ phase: 'outbound', percent: 0, kmToGo: 384_400 });
+  const [view, setView] = useState<View>('rear');
+  const [status, setStatus] = useState<Status>({ label: '', percent: 0, km: '' });
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [pinned, setPinned] = useState(false);
   const open = hovered || focused || pinned;
 
   useEffect(() => {
+    planetRef.current = planet;
+    trip.retarget(planet);
+  }, [planet, trip]);
+
+  useEffect(() => {
+    // dev only: ?trip=<seconds> jumps the trip ahead, for checking each phase
+    if (import.meta.env.DEV) {
+      const skip = Number(new URLSearchParams(location.search).get('trip') ?? 0) * 1000;
+      for (let t = 0; t < skip; t += 100) trip.update(100);
+    }
+  }, [trip]);
+
+  useEffect(() => {
     let raf = 0;
     let last = performance.now();
-    if (reduced) elapsedRef.current = PARKED_MS;
-    // dev only: ?trip=<seconds> jumps the trip ahead, for checking each phase
-    if (import.meta.env.DEV && !reduced && elapsedRef.current === 0) {
-      elapsedRef.current = Number(new URLSearchParams(location.search).get('trip') ?? 0) * 1000;
-    }
     let shown = '';
 
     const frame = (now: number) => {
       // clamp so a hidden tab resumes where it left off instead of jumping
-      if (!reduced) elapsedRef.current += Math.min(now - last, 100);
+      const dt = Math.max(0, Math.min(now - last, 100));
       last = now;
+      if (!reduced) trip.update(dt);
+      const snap = reduced ? parkedSnapshot(planetRef.current) : trip.snapshot();
+      const { x, y, s } = snap.pose;
 
-      const trip = tripAt(elapsedRef.current);
-      const p = pose(trip.t);
-      craftRef.current?.setAttribute(
+      const craft = craftRef.current;
+      craft?.setAttribute(
         'transform',
-        `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.angle.toFixed(2)}) scale(${p.scale.toFixed(4)})`,
+        `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${snap.angle.toFixed(2)}) scale(${s.toFixed(4)})`,
       );
-      craftRef.current?.setAttribute('opacity', trip.opacity.toFixed(3));
-      hitRef.current?.setAttribute('cx', p.x.toFixed(1));
-      hitRef.current?.setAttribute('cy', (p.y - 10 * p.scale).toFixed(1));
-      hitRef.current?.setAttribute('r', Math.max(26, 66 * p.scale).toFixed(1));
-      trailRef.current?.setAttribute('d', trailPath(trip.t, trip.phase));
+      craft?.setAttribute('opacity', snap.opacity.toFixed(3));
+      hitRef.current?.setAttribute('cx', x.toFixed(1));
+      hitRef.current?.setAttribute('cy', (y - 10 * s).toFixed(1));
+      hitRef.current?.setAttribute('r', Math.max(22, 66 * s).toFixed(1));
       trailRef.current?.setAttribute(
-        'opacity',
-        trip.phase === 'outbound' || trip.phase === 'inbound' ? '0.55' : '0',
+        'd',
+        snap.trail
+          .map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${(p.y + 12 * p.s).toFixed(1)}`)
+          .join(''),
       );
 
-      setView((v) => (v === trip.view ? v : trip.view));
-      const pct = Math.floor(trip.percent);
-      const key = `${trip.phase}:${pct}`;
+      setView((v) => (v === snap.view ? v : snap.view));
+      const pct = Math.floor(snap.percent);
+      const key = `${snap.label}:${pct}`;
       if (key !== shown) {
         shown = key;
-        setStatus({ phase: trip.phase, percent: pct, kmToGo: Math.round(trip.kmToGo / 100) * 100 });
+        setStatus({
+          label: snap.label,
+          percent: pct,
+          km: snap.kmToGo > 0 ? `${formatKm(snap.kmToGo)} to go` : 'next leg soon',
+        });
       }
 
       // keep the tracker pinned above the craft
       const tip = tipRef.current;
-      const craft = craftRef.current;
       if (tip && craft && tip.dataset.open === 'true') {
         const host = tip.offsetParent as HTMLElement | null;
         const box = craft.getBoundingClientRect();
@@ -98,18 +101,16 @@ export function Journey({ tipRef }: { tipRef: React.RefObject<HTMLDivElement | n
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [reduced, tipRef]);
+  }, [reduced, tipRef, trip]);
 
-  // the tracker itself lives in HTML (see TripTracker); share state through data attributes
+  // the tracker itself lives in HTML (see TripTracker); fill it in here
   useEffect(() => {
     const tip = tipRef.current;
     if (!tip) return;
     tip.dataset.open = String(open);
-    tip.dataset.phase = status.phase;
-    tip.querySelector<HTMLElement>('[data-label]')!.textContent = PHASE_LABEL[status.phase];
+    tip.querySelector<HTMLElement>('[data-label]')!.textContent = status.label;
     tip.querySelector<HTMLElement>('[data-percent]')!.textContent = `${status.percent}%`;
-    tip.querySelector<HTMLElement>('[data-km]')!.textContent =
-      status.kmToGo > 0 ? `${status.kmToGo.toLocaleString('en-US')} km to go` : 'next leg soon';
+    tip.querySelector<HTMLElement>('[data-km]')!.textContent = status.km;
     tip.querySelector<HTMLElement>('[data-bar]')!.style.width = `${status.percent}%`;
   }, [open, status, tipRef]);
 
@@ -122,8 +123,6 @@ export function Journey({ tipRef }: { tipRef: React.RefObject<HTMLDivElement | n
     }
   };
 
-  const label = `Trip tracker: ${PHASE_LABEL[status.phase]}, ${status.percent}% of this leg`;
-
   return (
     <g>
       <path
@@ -133,6 +132,7 @@ export function Journey({ tipRef }: { tipRef: React.RefObject<HTMLDivElement | n
         strokeWidth={1.6}
         strokeDasharray={DOTS.medium}
         strokeLinecap="round"
+        opacity={0.55}
       />
       <g className="craft-bob">
         <g ref={craftRef}>{view === 'rear' ? <NsxRear /> : <NsxFront />}</g>
@@ -143,7 +143,7 @@ export function Journey({ tipRef }: { tipRef: React.RefObject<HTMLDivElement | n
         data-focused={focused}
         role="button"
         tabIndex={0}
-        aria-label={label}
+        aria-label={`Trip tracker: ${status.label}, ${status.percent}% of this leg`}
         aria-pressed={pinned}
         onPointerEnter={(e) => {
           if (e.pointerType !== 'mouse') return;

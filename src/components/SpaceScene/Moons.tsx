@@ -62,15 +62,6 @@ export function Moons() {
           [-3, 14, 2.2],
         ]}
       />
-      <Moon cx={1488} cy={244} r={14} craters={[[-3, -2, 2.6]]} />
-      {/* thin crescent */}
-      <path
-        d="M1594,300 a10,10 0 1,1 -6,18 a8,8 0 1,0 6,-18Z"
-        fill="none"
-        stroke="var(--line)"
-        strokeWidth={1.1}
-        transform="translate(-60 -10)"
-      />
     </g>
   );
 }

@@ -326,12 +326,11 @@ function Snowflake({ x, y, r }: { x: number; y: number; r: number }) {
 export function SkyHobbies() {
   return (
     <g>
-      <FriedEggPlanet x={1288} y={150} />
+      <FriedEggPlanet x={1418} y={322} />
       <CameraSatellite x={1462} y={438} />
       <FloatingBook x={318} y={436} />
-      <Snowflake x={136} y={378} r={7} />
-      <Snowflake x={478} y={352} r={5} />
-      <Snowflake x={792} y={398} r={6} />
+      <Snowflake x={232} y={346} r={7} />
+      <Snowflake x={830} y={420} r={5} />
     </g>
   );
 }
