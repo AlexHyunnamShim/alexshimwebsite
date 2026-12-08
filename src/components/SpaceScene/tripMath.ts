@@ -62,8 +62,24 @@ export function formatKm(km: number) {
   return `${(Math.round(km / 100) * 100).toLocaleString('en-US')} km`;
 }
 
-type Leg = { kind: 'out' | 'back'; from: Pose; to: Pose; dur: number; view: View };
-type Hold = { kind: 'atDest' | 'home' | 'turn'; at: Pose; dur: number; viewA: View; viewB: View };
+/** `kmFrom` / `kmTo` (and a hold's `km`) are distances from the Moon. */
+type Leg = {
+  kind: 'out' | 'back';
+  from: Pose;
+  to: Pose;
+  dur: number;
+  view: View;
+  kmFrom: number;
+  kmTo: number;
+};
+type Hold = {
+  kind: 'atDest' | 'home' | 'turn' | 'parked';
+  at: Pose;
+  dur: number;
+  viewA: View;
+  viewB: View;
+  km: number;
+};
 type Segment = Leg | Hold;
 
 export interface Snapshot {
@@ -74,27 +90,44 @@ export interface Snapshot {
   label: string;
   percent: number;
   kmToGo: number;
+  /** Shown under the label when there is no distance left to show. */
+  detail?: string;
   trail: Pose[];
 }
 
+/** Parked on the Moon, facing the viewer, until a planet is picked. */
+const PARKED: Hold = {
+  kind: 'parked',
+  at: HOME,
+  dur: Infinity,
+  viewA: 'front',
+  viewB: 'front',
+  km: 0,
+};
+
 /**
  * Runs the loop: fly out to the destination, pause, fly home, refuel, repeat.
- * Picking a new destination mid-flight changes course from wherever the craft is.
+ * Picking a new destination mid-flight changes course from wherever the craft is; picking
+ * the Moon (`null`) brings it home to park until a planet is picked again.
  */
 export class Trip {
   private seg: Segment;
   private queue: Segment[] = [];
   private t = 0;
+  /** The planet of the current or last trip, used to size the legs either way. */
   dest: Planet;
   pending: Planet;
+  /** Heading home to stay. */
+  homeBound = false;
 
-  constructor(dest: Planet) {
-    this.dest = dest;
-    this.pending = dest;
-    this.seg = this.leg(HOME, dest, 'out');
+  constructor(dest: Planet | null, fallback: Planet) {
+    this.dest = dest ?? fallback;
+    this.pending = this.dest;
+    this.homeBound = !dest;
+    this.seg = dest ? this.leg(HOME, dest, 'out', 0) : PARKED;
   }
 
-  private leg(from: Pose, planet: Planet, kind: Leg['kind']): Leg {
+  private leg(from: Pose, planet: Planet, kind: Leg['kind'], kmFrom: number): Leg {
     const to = kind === 'out' ? arrivalPose(planet) : HOME;
     const full = Math.abs(1 / arrivalPose(planet).s - 1 / HOME.s);
     const part = Math.abs(1 / to.s - 1 / from.s) / full;
@@ -105,6 +138,8 @@ export class Trip {
       to,
       dur: legMs(planet) * Math.min(1, Math.max(0.25, part)),
       view: away ? 'rear' : 'front',
+      kmFrom,
+      kmTo: kind === 'out' ? planet.km : 0,
     };
   }
 
@@ -114,16 +149,27 @@ export class Trip {
     const s = this.seg;
     switch (s.kind) {
       case 'out':
-        return { kind: 'atDest', at: s.to, dur: PAUSE_MS, viewA: s.view, viewB: 'front' };
+        return {
+          kind: 'atDest',
+          at: s.to,
+          dur: PAUSE_MS,
+          viewA: s.view,
+          viewB: 'front',
+          km: s.kmTo,
+        };
       case 'atDest':
-        return this.leg(s.at, this.dest, 'back');
+        return this.leg(s.at, this.dest, 'back', s.km);
       case 'back':
-        return { kind: 'home', at: HOME, dur: PAUSE_MS, viewA: 'front', viewB: 'rear' };
+        if (this.homeBound) return PARKED;
+        return { kind: 'home', at: HOME, dur: PAUSE_MS, viewA: 'front', viewB: 'rear', km: 0 };
       case 'home':
+        if (this.homeBound) return PARKED;
         this.dest = this.pending;
-        return this.leg(HOME, this.dest, 'out');
+        return this.leg(HOME, this.dest, 'out', 0);
       case 'turn':
-        return this.leg(s.at, this.dest, 'out');
+        return this.leg(s.at, this.dest, this.homeBound ? 'back' : 'out', s.km);
+      case 'parked':
+        return PARKED;
     }
   }
 
@@ -135,19 +181,59 @@ export class Trip {
     }
   }
 
-  /** Change course to a new planet, turning around first if the craft must face the other way. */
-  retarget(planet: Planet) {
-    if (planet.id === this.pending.id) return;
+  /**
+   * Change course to a new planet, or home to the Moon (`null`), turning around first if the
+   * craft must face the other way.
+   */
+  retarget(planet: Planet | null) {
+    if (!planet) {
+      if (this.homeBound) return;
+      this.homeBound = true;
+      // already heading home: it simply stays on arrival
+      if (this.seg.kind === 'back') return;
+      if (this.seg.kind === 'home') {
+        this.seg = PARKED;
+        this.t = 0;
+        return;
+      }
+      this.steer(this.leg(this.snapshot().pose, this.dest, 'back', this.kmFromHome()));
+      return;
+    }
+    if (!this.homeBound && planet.id === this.pending.id) return;
+    const wasHomeBound = this.homeBound;
+    this.homeBound = false;
     this.pending = planet;
     // while refueling at home it simply leaves for the new planet next
     if (this.seg.kind === 'home') return;
-    const now = this.snapshot();
+    // heading home to park and the same planet is picked again: just carry on with the loop
+    if (wasHomeBound && this.seg.kind === 'back' && planet.id === this.dest.id) return;
     this.dest = planet;
-    const leg = this.leg(now.pose, planet, 'out');
+    this.steer(this.leg(this.snapshot().pose, planet, 'out', this.kmFromHome()));
+  }
+
+  /** How far the craft is from the Moon right now. */
+  private kmFromHome() {
+    const s = this.seg;
+    if (s.kind === 'out' || s.kind === 'back') {
+      const tt = Math.min(1, Math.max(0, this.t / s.dur));
+      return s.kmFrom + (s.kmTo - s.kmFrom) * tt;
+    }
+    return (s as Hold).km;
+  }
+
+  private steer(leg: Leg) {
+    const now = this.snapshot();
     this.queue = [];
     this.t = 0;
     if (leg.view !== now.view) {
-      this.seg = { kind: 'turn', at: now.pose, dur: TURN_MS, viewA: now.view, viewB: leg.view };
+      this.seg = {
+        kind: 'turn',
+        at: now.pose,
+        dur: TURN_MS,
+        viewA: now.view,
+        viewB: leg.view,
+        km: leg.kmFrom,
+      };
       this.queue.push(leg);
     } else {
       this.seg = leg;
@@ -171,21 +257,26 @@ export class Trip {
         opacity: 1,
         label: s.kind === 'out' ? `En route to ${this.dest.name}` : 'Returning to the Moon',
         percent: tt * 100,
-        kmToGo: this.dest.km * (1 - tt),
+        kmToGo: Math.abs(s.kmTo - s.kmFrom) * (1 - tt),
         trail,
       };
     }
     const h = s as Hold;
+    if (h.kind === 'parked') return parkedAtHome();
     const swap = h.viewA !== h.viewB;
     const fade = swap ? Math.min(1, Math.abs(tt - 0.5) / (h.kind === 'turn' ? 0.5 : 0.3)) : 1;
     const label =
       h.kind === 'atDest'
         ? `Arrived at ${this.dest.name}`
         : h.kind === 'turn'
-          ? `Changing course for ${this.dest.name}`
-          : this.pending.id !== this.dest.id
-            ? `Home — next stop ${this.pending.name}`
-            : 'Home — refueling';
+          ? this.homeBound
+            ? 'Turning for home'
+            : `Changing course for ${this.dest.name}`
+          : this.homeBound
+            ? 'Home on the Moon'
+            : this.pending.id !== this.dest.id
+              ? `Home — next stop ${this.pending.name}`
+              : 'Home — refueling';
     return {
       pose: h.at,
       angle: -2,
@@ -193,14 +284,33 @@ export class Trip {
       opacity: fade,
       label,
       percent: h.kind === 'turn' ? 0 : 100,
-      kmToGo: h.kind === 'turn' ? this.dest.km : 0,
+      kmToGo: h.kind === 'turn' && this.queue[0] ? legKm(this.queue[0]) : 0,
       trail: [],
     };
   }
 }
 
-/** Reduced motion: the craft waits partway to the chosen planet. */
-export function parkedSnapshot(planet: Planet): Snapshot {
+function legKm(s: Segment) {
+  return s.kind === 'out' || s.kind === 'back' ? Math.abs(s.kmTo - s.kmFrom) : 0;
+}
+
+function parkedAtHome(): Snapshot {
+  return {
+    pose: HOME,
+    angle: -2,
+    view: 'front',
+    opacity: 1,
+    label: 'Parked on the Moon',
+    percent: 100,
+    kmToGo: 0,
+    detail: 'pick a destination',
+    trail: [],
+  };
+}
+
+/** Reduced motion: the craft waits partway to the chosen planet, or at home. */
+export function parkedSnapshot(planet: Planet | null): Snapshot {
+  if (!planet) return parkedAtHome();
   return {
     pose: lerpPose(HOME, arrivalPose(planet), 0.3),
     angle: -3,

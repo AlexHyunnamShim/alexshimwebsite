@@ -2,7 +2,7 @@ import { site } from '../content/site';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useTypewriter } from '../hooks/useTypewriter';
 import { useDestination } from '../state/destination';
-import { PLANETS, type PlanetId } from './SpaceScene/planetData';
+import { PLANETS, type Destination } from './SpaceScene/planetData';
 import './Hero.css';
 
 function article(word: string) {
@@ -39,13 +39,14 @@ export function Hero() {
           <select
             id="destination"
             value={dest}
-            onChange={(e) => setDest(e.target.value as PlanetId)}
+            onChange={(e) => setDest(e.target.value as Destination)}
           >
             {PLANETS.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
+            <option value="moon">The Moon (home)</option>
           </select>
         </li>
       </ul>

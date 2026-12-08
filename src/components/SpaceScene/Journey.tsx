@@ -20,8 +20,8 @@ interface Status {
 export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }) {
   const reduced = useReducedMotion();
   const { dest } = useDestination();
-  const planet = PLANETS_BY_ID[dest];
-  const [trip] = useState(() => new Trip(PLANETS_BY_ID[dest]));
+  const planet = dest === 'moon' ? null : PLANETS_BY_ID[dest];
+  const [trip] = useState(() => new Trip(planet, PLANETS_BY_ID.earth));
   const planetRef = useRef(planet);
   const craftRef = useRef<SVGGElement>(null);
   const hitRef = useRef<SVGCircleElement>(null);
@@ -91,7 +91,7 @@ export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }
         setStatus({
           label: snap.label,
           percent: pct,
-          km: snap.kmToGo > 0 ? `${formatKm(snap.kmToGo)} to go` : 'next leg soon',
+          km: snap.detail ?? (snap.kmToGo > 0 ? `${formatKm(snap.kmToGo)} to go` : 'next leg soon'),
         });
       }
 

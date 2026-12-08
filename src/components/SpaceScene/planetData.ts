@@ -1,6 +1,9 @@
 export type PlanetId =
   'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune';
 
+/** Where the craft can be sent: a planet, or back home to the Moon to park. */
+export type Destination = PlanetId | 'moon';
+
 export interface Planet {
   id: PlanetId;
   name: string;
