@@ -65,6 +65,18 @@ const OLD_WORLD = land([
   [0.6, -0.36],
 ]);
 
+/** A snowy mountain range along western North America: somewhere to ride. */
+const PEAKS = Array.from({ length: 5 }, (_, i) => {
+  const t = i / 4;
+  const bx = CX + (-0.47 + 0.26 * t) * R;
+  const by = CY + (-0.5 + 0.21 * t) * R;
+  const h = 11 + (i % 2) * 4;
+  return {
+    body: `M${bx - 8},${by} L${bx},${by - h} L${bx + 8},${by} Z`,
+    cap: `M${bx - 3.4},${by - h + 4.3} L${bx - 1},${by - h + 2.6} L${bx + 1},${by - h + 4.2} L${bx + 3.4},${by - h + 4.3}`,
+  };
+});
+
 /** Thin cloud swirls drawn over land and sea. */
 const CLOUDS = [
   `M${CX - 190},${CY - 60} C${CX - 120},${CY - 92} ${CX - 40},${CY - 40} ${CX + 40},${CY - 70}`,
@@ -129,6 +141,12 @@ export function Earth() {
             stroke="var(--line)"
             strokeWidth={1.2}
           />
+        ))}
+        {PEAKS.map((p, i) => (
+          <g key={i}>
+            <path d={p.body} fill="var(--bg)" stroke="var(--line)" strokeWidth={1.1} />
+            <path d={p.cap} fill="none" stroke="var(--line)" strokeWidth={1} />
+          </g>
         ))}
         <g fill="none" stroke="var(--line)">
           {CLOUDS.map((d, i) => (

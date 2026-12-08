@@ -1,4 +1,5 @@
 import { Earth } from './Earth';
+import { GroundHobbies, SkyHobbies } from './Hobbies';
 import { Moons } from './Moons';
 import { Journey } from './Journey';
 import { TripTracker } from './TripTracker';
@@ -37,7 +38,9 @@ export function SpaceScene() {
         <Starfield />
         <Earth />
         <Moons />
+        <SkyHobbies />
         <Surface />
+        <GroundHobbies />
 
         {/* the focal point: the craft on its round trip */}
         <Journey tipRef={tipRef} />

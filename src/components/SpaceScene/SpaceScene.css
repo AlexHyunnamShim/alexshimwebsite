@@ -98,3 +98,136 @@
 .space-scene .headlight {
   animation: glow 4.5s ease-in-out infinite;
 }
+
+/* ---------- hobby props ---------- */
+
+.space-scene .egg-spin {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: spin 140s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.space-scene .sat-bob,
+.space-scene .book-float {
+  animation: drift 10s ease-in-out infinite;
+}
+.space-scene .book-float {
+  animation-duration: 13s;
+  animation-delay: -4s;
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(2px, -6px) rotate(2deg);
+  }
+}
+
+.space-scene .page-lift {
+  transform-box: view-box;
+  transform-origin: 0 16px;
+  animation: page-lift 7s ease-in-out infinite;
+}
+@keyframes page-lift {
+  0%,
+  55%,
+  100% {
+    transform: scaleX(1);
+  }
+  75% {
+    transform: scaleX(0.35) skewY(-6deg);
+  }
+}
+
+/* the camera satellite fires its flash every so often */
+.space-scene .flash-pop {
+  animation: flash-pop 11s linear infinite;
+}
+.space-scene .flash-burst {
+  animation: flash-burst 11s linear infinite;
+}
+@keyframes flash-pop {
+  0%,
+  90%,
+  95%,
+  100% {
+    fill-opacity: 0.35;
+  }
+  91% {
+    fill-opacity: 1;
+  }
+}
+@keyframes flash-burst {
+  0%,
+  90%,
+  97%,
+  100% {
+    opacity: 0;
+  }
+  91% {
+    opacity: 1;
+  }
+}
+
+.space-scene .steam {
+  animation: steam 3.6s ease-out infinite;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.space-scene .flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.3s ease-in-out infinite alternate;
+}
+@keyframes flicker {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.82) skewX(-4deg);
+  }
+}
+.space-scene .flame-glow {
+  animation: glow 2.2s ease-in-out infinite;
+}
+
+.space-scene .chair-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: chair-sway 4s ease-in-out infinite alternate;
+}
+@keyframes chair-sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .space-scene .steam,
+  .space-scene .flash-burst,
+  .space-scene .flash-pop {
+    animation: none;
+  }
+}
