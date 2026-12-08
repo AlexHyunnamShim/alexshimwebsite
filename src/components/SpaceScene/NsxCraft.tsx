@@ -1,34 +1,18 @@
 import { DOTS } from './stipple';
 
-/**
- * A first-generation NSX-style coupe converted into a spacecraft, seen from behind as it
- * flies away toward Earth: full-width taillight bar, rear wing, wide hips, and the wheels
- * turned into hover pods. Drawn in local coordinates centered on the rear deck.
- */
-export function NsxCraft({
-  x,
-  y,
-  scale = 1,
-  angle = 0,
-}: {
-  x: number;
-  y: number;
-  scale?: number;
-  angle?: number;
-}) {
-  const stroke = {
-    stroke: 'var(--line)',
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-  } as const;
+const STROKE = {
+  stroke: 'var(--line)',
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+/** The wheels, turned into hover pods; shared by both views. */
+function Pods() {
+  const stroke = STROKE;
   return (
-    <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`}>
-      {/* hover-pod and engine glow */}
+    <>
       <ellipse className="thrust" cx={-48} cy={23} rx={16} ry={5} fill="url(#thrust-glow)" />
       <ellipse className="thrust" cx={48} cy={23} rx={16} ry={5} fill="url(#thrust-glow)" />
-      <circle className="thrust" cx={0} cy={12} r={26} fill="url(#thrust-glow)" />
-
-      {/* tires, now hover pods */}
       {[-48, 48].map((cx) => (
         <g key={cx}>
           <rect
@@ -52,7 +36,20 @@ export function NsxCraft({
           <ellipse cx={cx} cy={20} rx={7} ry={1.6} fill="var(--glow)" opacity={0.9} />
         </g>
       ))}
+    </>
+  );
+}
 
+/**
+ * A first-generation NSX-style coupe converted into a spacecraft, seen from behind as it
+ * flies away: full-width taillight bar, rear wing, wide hips. Drawn around the origin.
+ */
+export function NsxRear() {
+  const stroke = STROKE;
+  return (
+    <g>
+      <Pods />
+      <circle className="thrust" cx={0} cy={12} r={26} fill="url(#thrust-glow)" />
       {/* cabin and long rear glass */}
       <path
         d="M-31,-25 L-22,-44 Q0,-50 22,-44 L31,-25 Z"
@@ -154,6 +151,132 @@ export function NsxCraft({
         strokeWidth={1.3}
       />
       <path d="M-56,-40 L-56,-31 M56,-40 L56,-31" fill="none" {...stroke} strokeWidth={1.4} />
+    </g>
+  );
+}
+
+/**
+ * The same craft seen from the front as it flies home: pop-up headlights raised and lit,
+ * big windshield, low pointed nose with clear corner lights and a lower intake.
+ */
+export function NsxFront() {
+  const stroke = STROKE;
+  return (
+    <g>
+      {/* headlight beams toward the viewer */}
+      <ellipse className="thrust" cx={-27} cy={-22} rx={20} ry={12} fill="url(#thrust-glow)" />
+      <ellipse className="thrust" cx={27} cy={-22} rx={20} ry={12} fill="url(#thrust-glow)" />
+      <Pods />
+
+      {/* cabin and windshield */}
+      <path
+        d="M-31,-22 L-21,-42 Q0,-47 21,-42 L31,-22 Z"
+        fill="var(--bg)"
+        {...stroke}
+        strokeWidth={1.4}
+      />
+      <path
+        d="M-26,-24 L-18,-39.5 Q0,-43.5 18,-39.5 L26,-24 Z"
+        fill="none"
+        {...stroke}
+        strokeWidth={1}
+      />
+      <g fill="none" {...stroke} strokeWidth={1.1} strokeDasharray={DOTS.dense} opacity={0.6}>
+        <path d="M-12,-39 L-20,-26" />
+        <path d="M-6,-40 L-14,-25" />
+      </g>
+      <path d="M-31,-28 l-7,-1 l0,3 l6,1 Z" fill="var(--bg)" {...stroke} strokeWidth={1} />
+      <path d="M31,-28 l7,-1 l0,3 l-6,1 Z" fill="var(--bg)" {...stroke} strokeWidth={1} />
+
+      {/* body: low nose, fenders over the pods */}
+      <path
+        d="M-61,-2 Q-62,-12 -54,-17 L-40,-21 Q0,-25 40,-21 L54,-17 Q62,-12 61,-2 L57,8 L-57,8 Z"
+        fill="var(--bg)"
+        {...stroke}
+        strokeWidth={1.5}
+      />
+      {/* hood creases */}
+      <path
+        d="M-14,-22 Q-10,-12 -6,-6 M14,-22 Q10,-12 6,-6"
+        fill="none"
+        {...stroke}
+        strokeWidth={0.9}
+        opacity={0.7}
+      />
+      <g fill="none" {...stroke} strokeWidth={1.2} strokeDasharray={DOTS.dense} opacity={0.65}>
+        <path d="M50,-16 L53,6" />
+        <path d="M54,-14 L56,4" />
+        <path d="M58,-11 L58.5,1" />
+      </g>
+
+      {/* pop-up headlights, raised and lit */}
+      {[-1, 1].map((side) => (
+        <g key={side}>
+          <rect
+            x={side < 0 ? -36 : 18}
+            y={-28.5}
+            width={18}
+            height={8}
+            rx={1.5}
+            fill="var(--bg)"
+            {...stroke}
+            strokeWidth={1.2}
+          />
+          <rect
+            x={side < 0 ? -34 : 20}
+            y={-27}
+            width={14}
+            height={4.6}
+            rx={1}
+            fill="var(--glow)"
+            className="headlight"
+          />
+        </g>
+      ))}
+
+      {/* clear corner lights in the bumper */}
+      <rect
+        x={-53}
+        y={-10}
+        width={20}
+        height={3.6}
+        rx={1.4}
+        fill="var(--glow)"
+        fillOpacity={0.35}
+        {...stroke}
+        strokeWidth={0.9}
+      />
+      <rect
+        x={33}
+        y={-10}
+        width={20}
+        height={3.6}
+        rx={1.4}
+        fill="var(--glow)"
+        fillOpacity={0.35}
+        {...stroke}
+        strokeWidth={0.9}
+      />
+
+      {/* lower intake and lip */}
+      <rect
+        x={-24}
+        y={-3}
+        width={48}
+        height={8}
+        rx={2.5}
+        fill="var(--bg)"
+        {...stroke}
+        strokeWidth={1.1}
+      />
+      <path
+        d="M-20,0 L20,0 M-20,2.6 L20,2.6"
+        fill="none"
+        {...stroke}
+        strokeWidth={1}
+        strokeDasharray={DOTS.dense}
+      />
+      <path d="M-52,10 Q0,14 52,10" fill="none" {...stroke} strokeWidth={1.2} />
     </g>
   );
 }

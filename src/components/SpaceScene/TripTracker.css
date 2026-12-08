@@ -1,0 +1,58 @@
+.trip-tracker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  min-width: 190px;
+  padding: 10px 12px 12px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+.trip-tracker[data-open='true'] {
+  opacity: 1;
+}
+
+.trip-tracker p {
+  margin: 0;
+}
+
+.trip-tracker__label {
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.trip-tracker__value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 2px !important;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.trip-tracker__km {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 12px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.trip-tracker__bar {
+  position: relative;
+  height: 2px;
+  margin-top: 8px;
+  background-image: radial-gradient(circle, var(--rule) 0.8px, transparent 1px);
+  background-size: 5px 2px;
+}
+.trip-tracker__bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--fg);
+}
