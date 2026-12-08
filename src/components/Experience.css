@@ -20,6 +20,40 @@
   color: var(--fg-muted);
 }
 
+.timeline__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* company emblems, inked to match the line art; their own colours come back on hover */
+.timeline__logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.timeline__logo img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(1.5) contrast(0.9);
+  opacity: 0.85;
+  transition:
+    filter 0.25s ease,
+    opacity 0.25s ease;
+}
+.timeline__item:hover .timeline__logo img {
+  filter: none;
+  opacity: 1;
+}
+
 .timeline__role {
   margin: 0;
   font-family: var(--font-serif);

@@ -9,6 +9,8 @@ export interface ExperienceItem {
   start: string;
   end: string;
   location?: string;
+  /** Company emblem, served from public/logos/. */
+  logo?: string;
   points: string[];
 }
 
@@ -39,7 +41,7 @@ export const site = {
   ],
   blurb: ['Currently Oracle', 'Open to opportunities'],
   /** Used for the footer's "I've been Alex for N days" counter. Placeholder. */
-  birthDate: '1998-01-01',
+  birthDate: '2000-12-16',
   city: 'Toronto',
   timeZone: 'America/Toronto',
 
@@ -60,6 +62,7 @@ export const site = {
     {
       role: 'Machine Learning Engineer',
       org: 'Oracle',
+      logo: '/logos/oracle.svg',
       start: 'Dec 2023',
       end: 'Present',
       location: 'Toronto, ON',
@@ -74,6 +77,7 @@ export const site = {
     {
       role: 'Software Engineer Intern',
       org: 'Abnormal Security',
+      logo: '/logos/abnormal.png',
       start: 'Sep 2022',
       end: 'Dec 2022',
       location: 'San Francisco, CA',
@@ -86,6 +90,7 @@ export const site = {
     {
       role: 'Machine Learning Developer Intern',
       org: 'Arctic Wolf Networks',
+      logo: '/logos/arcticwolf.png',
       start: 'Jan 2022',
       end: 'Apr 2022',
       location: 'Toronto, ON',
@@ -97,6 +102,7 @@ export const site = {
     {
       role: 'Computer Vision Engineer Intern',
       org: 'National Research Council Canada',
+      logo: '/logos/nrc.png',
       start: 'Jan 2021',
       end: 'Apr 2021',
       location: 'Vancouver, BC',
@@ -107,6 +113,7 @@ export const site = {
     {
       role: 'Software Developer Intern',
       org: 'OpenText',
+      logo: '/logos/opentext.svg',
       start: 'Sep 2019',
       end: 'Dec 2019',
       location: 'Waterloo, ON',
@@ -117,6 +124,7 @@ export const site = {
     {
       role: 'Software Engineer Intern',
       org: 'RedIron Technologies',
+      logo: '/logos/rediron.png',
       start: 'Jan 2019',
       end: 'Apr 2019',
       location: 'London, ON',

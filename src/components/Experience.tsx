@@ -12,10 +12,19 @@ export function Experience() {
               {job.start === job.end ? job.start : `${job.start} — ${job.end}`}
             </p>
             <div>
-              <h3 className="timeline__role">
-                {job.role} <span className="timeline__org">· {job.org}</span>
-              </h3>
-              {job.location && <p className="timeline__loc">{job.location}</p>}
+              <div className="timeline__head">
+                {job.logo && (
+                  <span className="timeline__logo" aria-hidden="true">
+                    <img src={job.logo} alt="" width={28} height={28} loading="lazy" />
+                  </span>
+                )}
+                <div>
+                  <h3 className="timeline__role">
+                    {job.role} <span className="timeline__org">· {job.org}</span>
+                  </h3>
+                  {job.location && <p className="timeline__loc">{job.location}</p>}
+                </div>
+              </div>
               <ul className="timeline__points">
                 {job.points.map((pt) => (
                   <li key={pt}>{pt}</li>
