@@ -19,6 +19,8 @@ export interface EducationItem {
   degree: string;
   start: string;
   end: string;
+  /** School crest, served from public/logos/. */
+  logo?: string;
 }
 
 export interface ContactLink {
@@ -138,6 +140,7 @@ export const site = {
     {
       school: 'University of Waterloo',
       degree: 'Honours BASc, Computer Engineering',
+      logo: '/logos/uwaterloo.svg',
       start: '2018',
       end: '2023',
     },

@@ -42,7 +42,12 @@ export function Experience() {
             <p className="timeline__dates mono-meta">
               {ed.start} — {ed.end}
             </p>
-            <div>
+            <div className="timeline__head">
+              {ed.logo && (
+                <span className="timeline__logo" aria-hidden="true">
+                  <img src={ed.logo} alt="" width={28} height={28} loading="lazy" />
+                </span>
+              )}
               <h3 className="timeline__role">
                 {ed.degree} <span className="timeline__org">· {ed.school}</span>
               </h3>
