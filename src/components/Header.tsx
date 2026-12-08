@@ -22,6 +22,11 @@ export function Header() {
               </a>
             </li>
           ))}
+          <li>
+            <a href={site.resumeUrl} download="Alex-Shim-Resume.pdf" className="mono-meta">
+              Résumé ↓
+            </a>
+          </li>
         </ul>
       </nav>
     </header>

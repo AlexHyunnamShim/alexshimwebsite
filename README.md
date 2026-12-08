@@ -22,9 +22,9 @@ Almost everything lives in **`src/content/site.ts`**:
 | `titles`                                      | The typewriter words. The first one is the main title and the text shown under reduced motion |
 | `blurb`                                       | The two lines at the top right ("Currently Oracle", …)                                        |
 | `birthDate`, `city`, `timeZone`               | The footer: "I've been Alex for N days" plus your local time                                  |
-| `about`, `experience`, `education`, `contact` | The three sections (currently placeholders)                                                   |
+| `about`, `experience`, `education`, `contact` | The three sections. `about` is still placeholder text                                         |
 
-Replace `public/resume.pdf` with your real résumé.
+The downloadable résumé is `public/Alex-Shim-Resume.pdf`; replace that file to update it.
 
 ## Project layout
 

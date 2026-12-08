@@ -23,6 +23,7 @@ export function Contact() {
               <a
                 href={link.href}
                 {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+                {...(link.icon === 'file' ? { download: 'Alex-Shim-Resume.pdf' } : {})}
                 className="contact__link"
               >
                 <Icon name={link.icon} />

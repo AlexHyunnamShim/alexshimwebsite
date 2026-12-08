@@ -43,8 +43,8 @@ export function Experience() {
       </ol>
 
       <p className="resume-link">
-        <a className="text-link" href={site.resumeUrl} target="_blank" rel="noreferrer">
-          Download full résumé (PDF) ↗
+        <a className="text-link" href={site.resumeUrl} download="Alex-Shim-Resume.pdf">
+          Download full résumé (PDF) ↓
         </a>
       </p>
     </Section>

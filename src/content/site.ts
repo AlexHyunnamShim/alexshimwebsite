@@ -22,19 +22,26 @@ export interface EducationItem {
 export interface ContactLink {
   label: string;
   href: string;
-  icon: 'mail' | 'github' | 'linkedin' | 'camera';
+  icon: 'mail' | 'github' | 'linkedin' | 'camera' | 'file';
 }
 
 export const site = {
   name: 'Alex Shim',
   firstName: 'Alex',
   /** First title is the "real" one; it's also the static text for reduced motion. */
-  titles: ['Software Engineer', 'Photographer', 'Snowboarder', 'Reader', 'Cook', 'Gamer'],
+  titles: [
+    'Software Engineer',
+    'Shutter-Happy Photographer',
+    'Powder-Chasing Snowboarder',
+    'Page-Turning Bookworm',
+    'Fearless Home Cook',
+    'Button-Mashing Gamer',
+  ],
   blurb: ['Currently Oracle', '[x] Open to opportunities'],
   /** Used for the footer's "I've been Alex for N days" counter. Placeholder. */
   birthDate: '1998-01-01',
-  city: 'Austin',
-  timeZone: 'America/Chicago',
+  city: 'Toronto',
+  timeZone: 'America/Toronto',
 
   about: {
     // placeholder
@@ -49,53 +56,75 @@ export const site = {
     ],
   },
 
-  // placeholder
   experience: [
     {
-      role: 'Software Engineer',
+      role: 'Machine Learning Engineer',
       org: 'Oracle',
-      start: '2022',
+      start: 'Dec 2023',
       end: 'Present',
-      location: 'Austin, TX',
+      location: 'Toronto, ON',
       points: [
-        'Design and ship backend services for Oracle Cloud Infrastructure in Java and Python.',
-        'Cut p99 latency of a core provisioning API by 40% through caching and query tuning.',
-        'Lead on-call rotations and wrote the runbooks the team uses today.',
+        "Advanced Oracle NetSuite's enterprise MLP Toolkit through 16 releases, supporting ML workloads for 40,000+ customers and expanding the AI platform from 1 to 6 ML workflow types.",
+        'Built a batch inference workflow that stores encrypted predictions in OCI Object Storage and streams completion and error events through Kafka at up to 1,000 messages per second, cutting compute costs by $90,000 a year versus real-time inference.',
+        'Integrated MLflow into training and evaluation workflows, powering champion–challenger comparisons across 100,000+ experiment runs per day.',
+        'Parallelized Docker and TeamCity build stages and added multi-region fleet-validation builds, cutting CI/CD runtime by 82%.',
+        'Standardized PDM packaging and TeamCity release workflows, reducing deployment errors by 30% and shortening release cycles from two weeks to three days.',
       ],
     },
     {
-      role: 'Software Engineering Intern',
-      org: 'Placeholder Co.',
-      start: '2021',
-      end: '2021',
-      location: 'Remote',
+      role: 'Software Engineer Intern',
+      org: 'Abnormal Security',
+      start: 'Sep 2022',
+      end: 'Dec 2022',
+      location: 'San Francisco, CA',
       points: [
-        'Built an internal dashboard in React and TypeScript used by 200+ employees.',
-        'Added end-to-end tests that caught regressions before every release.',
+        'Created a React/Django application for searching and aggregating server logs in Elasticsearch, cutting anomaly detection time by 70%.',
+        'Designed an ingestion pipeline in Go and Kafka that indexes server logs into Elasticsearch on an EC2 autoscaling group.',
+        'Optimized Salesforce API usage with batch processing, reducing API calls 500-fold and saving $96,000 a year.',
+      ],
+    },
+    {
+      role: 'Machine Learning Developer Intern',
+      org: 'Arctic Wolf Networks',
+      start: 'Jan 2022',
+      end: 'Apr 2022',
+      location: 'Toronto, ON',
+      points: [
+        'Built a TensorFlow BERT model to classify security vulnerabilities and deployed it on AWS Lambda for data analysts.',
+        'Implemented a Python data-anonymization step that redacts PII before training, so the classifier never sees sensitive user information.',
+      ],
+    },
+    {
+      role: 'Computer Vision Engineer Intern',
+      org: 'National Research Council Canada',
+      start: 'Jan 2021',
+      end: 'Apr 2021',
+      location: 'Vancouver, BC',
+      points: [
+        'Developed a PyTorch CNN that detects COVID-19 from chest X-rays with 96% accuracy, and published the findings on arXiv.',
       ],
     },
   ] satisfies ExperienceItem[],
 
-  // placeholder
   education: [
     {
-      school: 'University Placeholder',
-      degree: 'B.S. Computer Science',
+      school: 'University of Waterloo',
+      degree: 'Honours BASc, Computer Engineering',
       start: '2018',
-      end: '2022',
+      end: '2023',
     },
   ] satisfies EducationItem[],
 
-  resumeUrl: '/resume.pdf',
+  resumeUrl: '/Alex-Shim-Resume.pdf',
 
   contact: {
     intro:
       "Whether it's a role, a project, or a photo spot recommendation, my inbox is open. I usually reply within a couple of days.",
-    // placeholder links
     links: [
-      { label: 'Email', href: 'mailto:hello@example.com', icon: 'mail' },
+      { label: 'Email', href: 'mailto:alexshim1216@gmail.com', icon: 'mail' },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/alexhyunnamshim', icon: 'linkedin' },
       { label: 'GitHub', href: 'https://github.com/AlexHyunnamShim', icon: 'github' },
-      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/your-handle', icon: 'linkedin' },
+      { label: 'Résumé', href: '/Alex-Shim-Resume.pdf', icon: 'file' },
     ] satisfies ContactLink[],
   },
 };
