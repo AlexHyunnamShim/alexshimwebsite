@@ -1,7 +1,8 @@
 .hero {
   position: relative;
   z-index: 2;
-  min-height: 100svh;
+  /* never wider than ~1.9:1, so short laptop windows keep the scene's sky clear of the text */
+  min-height: max(100svh, 52.6vw);
   padding: calc(var(--header-h) + clamp(24px, 4vw, 48px)) var(--gutter) 0;
   display: flex;
   justify-content: space-between;
@@ -18,7 +19,7 @@
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(38px, 5.6vw, 96px);
+  font-size: clamp(38px, min(5.6vw, 10svh), 96px);
   line-height: 1.04;
   letter-spacing: -0.01em;
   color: var(--fg);
@@ -43,7 +44,13 @@
 
 .hero__blurb {
   margin: var(--space-3) 0 0;
-  padding: 0;
+  padding: 8px 0 8px 14px;
+  /* a soft backing so drifting scenery never muddies the text or the picker */
+  background: radial-gradient(
+    ellipse at 70% 50%,
+    color-mix(in srgb, var(--bg) 92%, transparent) 55%,
+    transparent 100%
+  );
   list-style: none;
   text-align: right;
   font-size: 12px;

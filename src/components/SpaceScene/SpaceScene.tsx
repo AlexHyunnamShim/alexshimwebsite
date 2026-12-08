@@ -1,5 +1,4 @@
 import { GroundHobbies, SkyHobbies } from './Hobbies';
-import { Moons } from './Moons';
 import { Planets } from './Planets';
 import { Journey } from './Journey';
 import { TripTracker } from './TripTracker';
@@ -37,7 +36,6 @@ export function SpaceScene() {
 
         <Starfield />
         <Planets />
-        <Moons />
         <SkyHobbies />
         <Surface />
         <GroundHobbies />

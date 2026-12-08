@@ -133,7 +133,7 @@ function FilmStrip({ curve }: { curve: Pt[] }) {
 }
 
 /** Photography: a camera-bodied satellite with solar panels and a flash that fires now and then. */
-function CameraSatellite({ x, y }: { x: number; y: number }) {
+function CameraSatellite({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   const iris = Array.from({ length: 6 }, (_, i) => {
     const a = (i / 6) * Math.PI * 2;
     return [Math.cos(a) * 4.2, Math.sin(a) * 4.2] as Pt;
@@ -145,7 +145,7 @@ function CameraSatellite({ x, y }: { x: number; y: number }) {
     })
     .join('');
   return (
-    <g transform={`translate(${x} ${y}) rotate(-8)`}>
+    <g transform={`translate(${x} ${y}) rotate(-8) scale(${s})`}>
       <FilmStrip
         curve={[
           [14, 14],
@@ -326,11 +326,11 @@ function Snowflake({ x, y, r }: { x: number; y: number; r: number }) {
 export function SkyHobbies() {
   return (
     <g>
-      <FriedEggPlanet x={1418} y={322} />
-      <CameraSatellite x={1462} y={438} />
-      <FloatingBook x={318} y={436} />
-      <Snowflake x={232} y={346} r={7} />
-      <Snowflake x={830} y={420} r={5} />
+      <FriedEggPlanet x={92} y={520} />
+      <CameraSatellite x={800} y={488} s={0.6} />
+      <FloatingBook x={704} y={566} />
+      <Snowflake x={128} y={338} r={7} />
+      <Snowflake x={452} y={352} r={5} />
     </g>
   );
 }

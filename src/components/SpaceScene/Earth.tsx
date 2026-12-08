@@ -1,7 +1,7 @@
+import { PLANETS_BY_ID } from './planetData';
 import { DOTS, type Pt, jitter, rng, smoothPath, wobblyCircle } from './stipple';
 
-const EARTH = { cx: 1120, cy: 470, r: 230 };
-const { cx: CX, cy: CY, r: R } = EARTH;
+const { x: CX, y: CY, r: R } = PLANETS_BY_ID.earth;
 
 const rand = rng(42);
 const OUTLINE = wobblyCircle(CX, CY, R, rand, 1.6, 48);
@@ -132,6 +132,10 @@ export function Earth() {
 
       <path d={OUTLINE} fill="var(--bg)" stroke="none" />
       <g clipPath="url(#earth-clip)" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx={CX} cy={CY} r={R} fill="var(--tint-ocean)" fillOpacity={0.16} />
+        {[AMERICAS, GREENLAND, OLD_WORLD].map((d, i) => (
+          <path key={`tint-${i}`} d={d} fill="var(--tint-land)" fillOpacity={0.3} stroke="none" />
+        ))}
         {[AMERICAS, GREENLAND, OLD_WORLD].map((d, i) => (
           <path
             key={i}

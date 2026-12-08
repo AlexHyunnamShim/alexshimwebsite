@@ -36,6 +36,17 @@
   }
 }
 
+/* level of detail: the craft sheds its finest marks, then its glows, as it shrinks away */
+.space-scene .craft {
+  shape-rendering: geometricPrecision;
+}
+.space-scene .craft[data-lod='mid'] .craft-fine,
+.space-scene .craft[data-lod='far'] .craft-fine,
+.space-scene .craft[data-lod='far'] .craft-detail,
+.space-scene .craft[data-lod='far'] .craft-glow {
+  display: none;
+}
+
 .space-scene .thrust {
   transform-box: fill-box;
   transform-origin: center;

@@ -22,7 +22,7 @@ export interface EducationItem {
 export interface ContactLink {
   label: string;
   href: string;
-  icon: 'mail' | 'github' | 'linkedin' | 'camera' | 'file';
+  icon: 'mail' | 'phone' | 'github' | 'linkedin' | 'camera' | 'file';
 }
 
 export const site = {
@@ -31,13 +31,13 @@ export const site = {
   /** First title is the "real" one; it's also the static text for reduced motion. */
   titles: [
     'Software Engineer',
-    'Shutter-Happy Photographer',
-    'Powder-Chasing Snowboarder',
-    'Page-Turning Bookworm',
-    'Fearless Home Cook',
-    'Button-Mashing Gamer',
+    'Curious Photographer',
+    'Adventurous Snowboarder',
+    'Avid Reader',
+    'Experimental Home Chef',
+    'Weekend Gamer',
   ],
-  blurb: ['Currently Oracle', '[x] Open to opportunities'],
+  blurb: ['Currently Oracle', 'Open to opportunities'],
   /** Used for the footer's "I've been Alex for N days" counter. Placeholder. */
   birthDate: '1998-01-01',
   city: 'Toronto',
@@ -122,6 +122,7 @@ export const site = {
       "Whether it's a role, a project, or a photo spot recommendation, my inbox is open. I usually reply within a couple of days.",
     links: [
       { label: 'Email', href: 'mailto:alexshim1216@gmail.com', icon: 'mail' },
+      { label: '226-978-7107', href: 'tel:+12269787107', icon: 'phone' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/alexhyunnamshim', icon: 'linkedin' },
       { label: 'GitHub', href: 'https://github.com/AlexHyunnamShim', icon: 'github' },
       { label: 'Résumé', href: '/Alex-Shim-Resume.pdf', icon: 'file' },

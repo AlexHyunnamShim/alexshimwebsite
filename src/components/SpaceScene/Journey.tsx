@@ -51,6 +51,7 @@ export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }
     let raf = 0;
     let last = performance.now();
     let shown = '';
+    let lod = '';
 
     const frame = (now: number) => {
       // clamp so a hidden tab resumes where it left off instead of jumping
@@ -66,9 +67,15 @@ export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }
         `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${snap.angle.toFixed(2)}) scale(${s.toFixed(4)})`,
       );
       craft?.setAttribute('opacity', snap.opacity.toFixed(3));
+      // drop fine detail as the craft shrinks, so a far craft stays a crisp outline
+      const nextLod = s < 0.32 ? 'far' : s < 0.7 ? 'mid' : 'near';
+      if (craft && nextLod !== lod) {
+        lod = nextLod;
+        craft.dataset.lod = lod;
+      }
       hitRef.current?.setAttribute('cx', x.toFixed(1));
       hitRef.current?.setAttribute('cy', (y - 10 * s).toFixed(1));
-      hitRef.current?.setAttribute('r', Math.max(22, 66 * s).toFixed(1));
+      hitRef.current?.setAttribute('r', Math.max(22, 82 * s).toFixed(1));
       trailRef.current?.setAttribute(
         'd',
         snap.trail
@@ -135,7 +142,9 @@ export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }
         opacity={0.55}
       />
       <g className="craft-bob">
-        <g ref={craftRef}>{view === 'rear' ? <NsxRear /> : <NsxFront />}</g>
+        <g ref={craftRef} className="craft">
+          {view === 'rear' ? <NsxRear /> : <NsxFront />}
+        </g>
       </g>
       <circle
         ref={hitRef}

@@ -9,6 +9,19 @@
   --glow: #f5e9c8;
   --tail: #e5543f;
 
+  /* muted, hand-tinted planet colors, used at low opacity under the linework */
+  --tint-mercury: #a39a8c;
+  --tint-venus: #e3cd8f;
+  --tint-ocean: #4f86b8;
+  --tint-land: #8a9a5b;
+  --tint-mars: #c8613a;
+  --tint-jupiter: #e2c79c;
+  --tint-jupiter-belt: #b07a4f;
+  --tint-spot: #c9553a;
+  --tint-saturn: #dcc184;
+  --tint-uranus: #8fd3d8;
+  --tint-neptune: #4f6fd6;
+
   --font-serif: 'EB Garamond', 'Garamond', 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
