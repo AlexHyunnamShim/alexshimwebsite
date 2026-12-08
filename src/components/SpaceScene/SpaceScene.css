@@ -36,18 +36,20 @@
   }
 }
 
-.space-scene .astronaut-sway {
-  transform-box: view-box;
-  transform-origin: 0 0;
-  animation: sway 11s ease-in-out infinite;
+.space-scene .thrust {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: thrust 1.6s ease-in-out infinite;
 }
-@keyframes sway {
+@keyframes thrust {
   0%,
   100% {
-    transform: rotate(-4deg);
+    opacity: 1;
+    transform: scale(1);
   }
   50% {
-    transform: rotate(5deg);
+    opacity: 0.7;
+    transform: scale(0.9);
   }
 }
 

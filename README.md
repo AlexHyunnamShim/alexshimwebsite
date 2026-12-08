@@ -1,6 +1,6 @@
 # alexshimwebsite
 
-Personal portfolio for Alex Shim: a dark, minimal page with a hand-drawn, dotted line-art space scene (an astronaut tethered to a capsule, a ringed planet rising over a cratered moon) and a typewriter hero.
+Personal portfolio for Alex Shim: a dark, minimal page with a hand-drawn, dotted line-art space scene (an NSX-style car turned spacecraft flying home toward Earth as it rises over a cratered moon) and a typewriter hero.
 
 Built with **React 18 + Vite + TypeScript**. It has no backend, so it deploys as a static site.
 
@@ -35,7 +35,7 @@ src/
     Hero.tsx               typewriter headline (hooks/useTypewriter.ts)
     SpaceScene/            the line-art scene as inline SVG
       stipple.ts           seeded randomness, smooth paths, dotted-line dash patterns
-      Planet, Moons, Surface, Spacecraft, Astronaut, Starfield
+      Earth, Moons, Surface, NsxCraft, Starfield
     About, Experience, Contact, Header, Footer
   styles/tokens.css        colors, fonts, spacing
 ```

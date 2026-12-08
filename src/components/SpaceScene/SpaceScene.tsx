@@ -1,14 +1,19 @@
-import { Astronaut } from './Astronaut';
+import { Earth } from './Earth';
 import { Moons } from './Moons';
-import { Planet } from './Planet';
-import { Spacecraft } from './Spacecraft';
+import { NsxCraft } from './NsxCraft';
 import { Starfield } from './Starfield';
 import { Surface } from './Surface';
 import { DOTS } from './stipple';
 import './SpaceScene.css';
 
-const SHIP = { x: 760, y: 700 };
-const SUIT = { x: 872, y: 660 };
+/** Where the craft is, flying away from the viewer toward Earth. */
+const CRAFT = { x: 1010, y: 590 };
+
+/** Two vapor trails from the engines, widening as they come back toward the viewer. */
+const TRAILS = [
+  `M${CRAFT.x - 15},${CRAFT.y + 11} C${CRAFT.x - 60},${CRAFT.y + 80} ${CRAFT.x - 230},${CRAFT.y + 150} ${CRAFT.x - 380},${CRAFT.y + 250}`,
+  `M${CRAFT.x + 15},${CRAFT.y + 11} C${CRAFT.x - 20},${CRAFT.y + 90} ${CRAFT.x - 140},${CRAFT.y + 180} ${CRAFT.x - 230},${CRAFT.y + 280}`,
+];
 
 /** The hand-drawn, dotted line-art space landscape behind the hero. */
 export function SpaceScene() {
@@ -21,48 +26,44 @@ export function SpaceScene() {
       aria-labelledby="scene-title"
     >
       <title id="scene-title">
-        Line drawing of an astronaut tethered to a small spacecraft, floating above a cratered moon
-        with a ringed planet rising over the horizon.
+        Line drawing of a sports car turned spacecraft flying away from a cratered moon, heading
+        home toward Earth as it rises over the horizon.
       </title>
       <defs>
-        <radialGradient id="lamp-glow">
-          <stop offset="0" stopColor="var(--glow)" stopOpacity="0.55" />
-          <stop offset="0.35" stopColor="var(--glow)" stopOpacity="0.16" />
+        <radialGradient id="thrust-glow">
+          <stop offset="0" stopColor="var(--glow)" stopOpacity="0.6" />
+          <stop offset="0.4" stopColor="var(--glow)" stopOpacity="0.16" />
           <stop offset="1" stopColor="var(--glow)" stopOpacity="0" />
         </radialGradient>
+        <linearGradient
+          id="trail-fade"
+          gradientUnits="userSpaceOnUse"
+          x1={CRAFT.x}
+          y1={CRAFT.y}
+          x2={CRAFT.x - 300}
+          y2={CRAFT.y + 270}
+        >
+          <stop offset="0" stopColor="var(--fg)" stopOpacity="0.9" />
+          <stop offset="1" stopColor="var(--fg)" stopOpacity="0" />
+        </linearGradient>
+        <filter id="tail-blur" x="-50%" y="-200%" width="200%" height="500%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
       </defs>
 
       <Starfield />
-      <Planet />
+      <Earth />
       <Moons />
       <Surface />
 
-      {/* the focal point: capsule, tether and astronaut */}
-      <ellipse
-        cx={SHIP.x + 50}
-        cy={800}
-        rx={96}
-        ry={5}
-        fill="none"
-        stroke="var(--line)"
-        strokeWidth={1.2}
-        strokeDasharray={DOTS.medium}
-        opacity={0.45}
-      />
+      {/* the focal point: the craft heading home */}
+      <g fill="none" stroke="url(#trail-fade)" strokeLinecap="round">
+        {TRAILS.map((d, i) => (
+          <path key={i} d={d} strokeWidth={1.6} strokeDasharray={DOTS.medium} />
+        ))}
+      </g>
       <g className="craft-bob">
-        <g
-          transform={`translate(${SHIP.x + 50} ${SHIP.y}) scale(1.3) translate(${-SHIP.x - 50} ${-SHIP.y})`}
-        >
-          <path
-            d={`M${SHIP.x + 19},${SHIP.y + 3} C${SHIP.x + 52},${SHIP.y + 38} ${SUIT.x - 30},${SUIT.y + 34} ${SUIT.x},${SUIT.y}`}
-            fill="none"
-            stroke="var(--line)"
-            strokeWidth={1}
-            strokeLinecap="round"
-          />
-          <Spacecraft {...SHIP} />
-          <Astronaut {...SUIT} />
-        </g>
+        <NsxCraft {...CRAFT} scale={1.4} angle={-3} />
       </g>
     </svg>
   );
