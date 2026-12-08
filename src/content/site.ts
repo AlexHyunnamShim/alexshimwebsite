@@ -104,6 +104,26 @@ export const site = {
         'Developed a PyTorch CNN that detects COVID-19 from chest X-rays with 96% accuracy, and published the findings on arXiv.',
       ],
     },
+    {
+      role: 'Software Developer Intern',
+      org: 'OpenText',
+      start: 'Sep 2019',
+      end: 'Dec 2019',
+      location: 'Waterloo, ON',
+      points: [
+        'Built a Bash, Python and Splunk pipeline that loads 3,000+ daily user logs into a MySQL database, streamlining analysis of user behaviour and suspicious activity.',
+      ],
+    },
+    {
+      role: 'Software Engineer Intern',
+      org: 'RedIron Technologies',
+      start: 'Jan 2019',
+      end: 'Apr 2019',
+      location: 'London, ON',
+      points: [
+        'Developed a JavaScript and Selenium framework that automates end-to-end tests for a customer-facing SaaS product, cutting testing time by 80% and removing 90% of manual QA.',
+      ],
+    },
   ] satisfies ExperienceItem[],
 
   education: [
