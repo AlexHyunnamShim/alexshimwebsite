@@ -1,4 +1,5 @@
 import { PLANETS_BY_ID } from './planetData';
+import { Spin } from './Spin';
 import { DOTS, type Pt, jitter, rng, smoothPath, wobblyCircle } from './stipple';
 
 const { x: CX, y: CY, r: R } = PLANETS_BY_ID.earth;
@@ -133,32 +134,36 @@ export function Earth() {
       <path d={OUTLINE} fill="var(--bg)" stroke="none" />
       <g clipPath="url(#earth-clip)" strokeLinecap="round" strokeLinejoin="round">
         <circle cx={CX} cy={CY} r={R} fill="var(--tint-ocean)" fillOpacity={0.16} />
-        {[AMERICAS, GREENLAND, OLD_WORLD].map((d, i) => (
-          <path key={`tint-${i}`} d={d} fill="var(--tint-land)" fillOpacity={0.3} stroke="none" />
-        ))}
-        {[AMERICAS, GREENLAND, OLD_WORLD].map((d, i) => (
-          <path
-            key={i}
-            d={d}
-            fill="url(#land-dots)"
-            fillOpacity={0.55}
-            stroke="var(--line)"
-            strokeWidth={1.2}
-          />
-        ))}
-        {PEAKS.map((p, i) => (
-          <g key={i}>
-            <path d={p.body} fill="var(--bg)" stroke="var(--line)" strokeWidth={1.1} />
-            <path d={p.cap} fill="none" stroke="var(--line)" strokeWidth={1} />
-          </g>
-        ))}
-        <g fill="none" stroke="var(--line)">
-          {CLOUDS.map((d, i) => (
+        <Spin id="earth" cx={CX} cy={CY} r={R}>
+          {[AMERICAS, GREENLAND, OLD_WORLD].map((d, i) => (
+            <path key={`tint-${i}`} d={d} fill="var(--tint-land)" fillOpacity={0.3} stroke="none" />
+          ))}
+          {[AMERICAS, GREENLAND, OLD_WORLD].map((d, i) => (
+            <path
+              key={i}
+              d={d}
+              fill="url(#land-dots)"
+              fillOpacity={0.55}
+              stroke="var(--line)"
+              strokeWidth={1.2}
+            />
+          ))}
+          {PEAKS.map((p, i) => (
             <g key={i}>
-              <path d={d} stroke="var(--bg)" strokeWidth={4} />
-              <path d={d} strokeWidth={1.1} opacity={0.8} />
+              <path d={p.body} fill="var(--bg)" stroke="var(--line)" strokeWidth={1.1} />
+              <path d={p.cap} fill="none" stroke="var(--line)" strokeWidth={1} />
             </g>
           ))}
+          <g fill="none" stroke="var(--line)">
+            {CLOUDS.map((d, i) => (
+              <g key={i}>
+                <path d={d} stroke="var(--bg)" strokeWidth={4} />
+                <path d={d} strokeWidth={1.1} opacity={0.8} />
+              </g>
+            ))}
+          </g>
+        </Spin>
+        <g fill="none" stroke="var(--line)">
           {CONTOURS.map((c, i) => (
             <circle
               key={i}

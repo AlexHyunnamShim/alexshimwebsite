@@ -1,6 +1,8 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react';
 import { useDestination } from '../../state/destination';
 import { Earth } from './Earth';
+import { Spin } from './Spin';
+import { dragPlanet, grabPlanet, releasePlanet, takeSwallowedClick } from './spinEngine';
 import { PLANETS_BY_ID, type Planet } from './planetData';
 import { DOTS, type Pt, jitter, rng, smoothPath } from './stipple';
 
@@ -18,16 +20,23 @@ function ellipsePath(cx: number, cy: number, rx: number, ry: number) {
   return `M${f1(cx - rx)},${f1(cy)} a${f1(rx)},${f1(ry)} 0 1,0 ${f1(2 * rx)},0 a${f1(rx)},${f1(ry)} 0 1,0 ${f1(-2 * rx)},0 Z`;
 }
 
-/** Disc, tint, clipped surface detail, crescent stipple shading, outline. */
+/**
+ * Disc, tint, clipped surface detail, crescent stipple shading, outline. `children` stay put
+ * (bands and poles look the same as a planet turns); `surface` turns with the planet.
+ */
 function Body({
   p,
   tint,
   tintOpacity = 0.32,
+  spin = 'slide',
+  surface,
   children,
 }: {
   p: Planet;
   tint: string;
   tintOpacity?: number;
+  spin?: 'slide' | 'rotate';
+  surface?: ReactNode;
   children?: ReactNode;
 }) {
   const { x, y, r } = p;
@@ -44,6 +53,11 @@ function Body({
       <circle cx={x} cy={y} r={r} fill={tint} fillOpacity={tintOpacity} />
       <g clipPath={`url(#${clip})`} fill="none" {...LINE}>
         {children}
+        {surface && (
+          <Spin id={p.id} cx={x} cy={y} r={r} mode={spin}>
+            {surface}
+          </Spin>
+        )}
         {Array.from({ length: n }, (_, k) => (
           <circle
             key={k}
@@ -78,32 +92,39 @@ function Mercury() {
   const { x, y } = mercury;
   const ray = [x + 3, y - 5];
   return (
-    <Body p={mercury} tint="var(--tint-mercury)" tintOpacity={0.3}>
-      {MERCURY_CRATERS.map(([cx, cy, cr], i) => (
-        <g key={i}>
-          <circle cx={cx} cy={cy} r={cr} strokeWidth={0.9} />
-          <path
-            d={`M${f1(cx - cr * 0.7)},${f1(cy + cr * 0.1)} Q${f1(cx)},${f1(cy + cr * 0.9)} ${f1(cx + cr * 0.7)},${f1(cy + cr * 0.1)}`}
-            strokeWidth={0.9}
-            strokeDasharray={DOTS.dense}
-          />
-        </g>
-      ))}
-      {/* a young rayed crater */}
-      <circle cx={ray[0]} cy={ray[1]} r={1.8} strokeWidth={1} />
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2 + 0.3;
-        const len = 5 + (i % 3) * 2.5;
-        return (
-          <path
-            key={i}
-            d={`M${f1(ray[0] + Math.cos(a) * 2.6)},${f1(ray[1] + Math.sin(a) * 2.6)} l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`}
-            strokeWidth={0.9}
-            strokeDasharray="0.1 2"
-          />
-        );
-      })}
-    </Body>
+    <Body
+      p={mercury}
+      tint="var(--tint-mercury)"
+      tintOpacity={0.3}
+      surface={
+        <>
+          {MERCURY_CRATERS.map(([cx, cy, cr], i) => (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r={cr} strokeWidth={0.9} />
+              <path
+                d={`M${f1(cx - cr * 0.7)},${f1(cy + cr * 0.1)} Q${f1(cx)},${f1(cy + cr * 0.9)} ${f1(cx + cr * 0.7)},${f1(cy + cr * 0.1)}`}
+                strokeWidth={0.9}
+                strokeDasharray={DOTS.dense}
+              />
+            </g>
+          ))}
+          {/* a young rayed crater */}
+          <circle cx={ray[0]} cy={ray[1]} r={1.8} strokeWidth={1} />
+          {Array.from({ length: 8 }, (_, i) => {
+            const a = (i / 8) * Math.PI * 2 + 0.3;
+            const len = 5 + (i % 3) * 2.5;
+            return (
+              <path
+                key={i}
+                d={`M${f1(ray[0] + Math.cos(a) * 2.6)},${f1(ray[1] + Math.sin(a) * 2.6)} l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`}
+                strokeWidth={0.9}
+                strokeDasharray="0.1 2"
+              />
+            );
+          })}
+        </>
+      }
+    />
   );
 }
 
@@ -120,8 +141,11 @@ function Venus() {
     'M-8,-19 C-1,-19 5,-17 9,-18',
   ];
   return (
-    <Body p={venus} tint="var(--tint-venus)" tintOpacity={0.34}>
-      {streaks.map((d, i) => (
+    <Body
+      p={venus}
+      tint="var(--tint-venus)"
+      tintOpacity={0.34}
+      surface={streaks.map((d, i) => (
         <path
           key={i}
           d={d}
@@ -131,7 +155,7 @@ function Venus() {
           opacity={0.85}
         />
       ))}
-    </Body>
+    />
   );
 }
 
@@ -169,17 +193,32 @@ function Mars() {
   const { x, y, r } = mars;
   return (
     <g>
-      <Body p={mars} tint="var(--tint-mars)" tintOpacity={0.42}>
-        {MARS_DARK.map((d, i) => (
-          <path
-            key={i}
-            d={d}
-            fill="url(#land-dots)"
-            fillOpacity={0.8}
-            strokeWidth={0.8}
-            opacity={0.9}
-          />
-        ))}
+      <Body
+        p={mars}
+        tint="var(--tint-mars)"
+        tintOpacity={0.42}
+        surface={
+          <>
+            {MARS_DARK.map((d, i) => (
+              <path
+                key={i}
+                d={d}
+                fill="url(#land-dots)"
+                fillOpacity={0.8}
+                strokeWidth={0.8}
+                opacity={0.9}
+              />
+            ))}
+            {/* Valles Marineris and Olympus Mons */}
+            <path
+              d={`M${x - 20},${y + 2} l5,-2 l4,1.5 l5,-2.5 l5,1 l4,-1.5 l4,1`}
+              strokeWidth={1.3}
+            />
+            <circle cx={x - 15} cy={y - 9} r={3.4} strokeWidth={1} />
+            <circle cx={x - 15} cy={y - 9} r={1.5} strokeWidth={0.9} />
+          </>
+        }
+      >
         {/* north polar ice cap */}
         <path
           d={`M${x - 11},${y - r + 6} Q${x},${y - r - 2} ${x + 11},${y - r + 6} Q${x},${y - r + 10} ${x - 11},${y - r + 6} Z`}
@@ -187,10 +226,6 @@ function Mars() {
           fillOpacity={0.8}
           strokeWidth={1}
         />
-        {/* Valles Marineris and Olympus Mons */}
-        <path d={`M${x - 20},${y + 2} l5,-2 l4,1.5 l5,-2.5 l5,1 l4,-1.5 l4,1`} strokeWidth={1.3} />
-        <circle cx={x - 15} cy={y - 9} r={3.4} strokeWidth={1} />
-        <circle cx={x - 15} cy={y - 9} r={1.5} strokeWidth={0.9} />
       </Body>
       {/* Phobos and Deimos */}
       <ellipse
@@ -226,70 +261,75 @@ function Jupiter() {
     });
   const wave = (yy: number, amp: number, phase: number) => `M${wavePts(yy, amp, phase).join(' L')}`;
   const spot = { cx: x + r * 0.3, cy: y + r * 0.27 };
+  const bands = belts.map(([a, b], i) => {
+    const top = y + a * r;
+    const bottom = y + b * r;
+    const amp = 1.2 + (i % 2);
+    const d = `M${[...wavePts(top, amp, i), ...wavePts(bottom, amp, i + 2).reverse()].join(' L')} Z`;
+    return (
+      <g key={i}>
+        <path d={d} fill="var(--tint-jupiter-belt)" fillOpacity={0.45} stroke="none" />
+        <path d={d} fill="url(#land-dots)" fillOpacity={0.45} stroke="none" />
+        <path d={wave(top, amp, i)} strokeWidth={0.9} opacity={0.85} />
+        <path d={wave(bottom, amp, i + 2)} strokeWidth={0.9} opacity={0.85} />
+      </g>
+    );
+  });
+  const turning = (
+    <>
+      {/* festoons trailing from the north equatorial belt */}
+      {[-30, -12, 8, 26].map((dx) => (
+        <path
+          key={dx}
+          d={`M${x + dx},${f1(y - 0.14 * r)} q3,6 8,5`}
+          strokeWidth={0.9}
+          opacity={0.8}
+        />
+      ))}
+      {/* the Great Red Spot, sitting in its hollow */}
+      <ellipse cx={spot.cx} cy={spot.cy} rx={15} ry={9.5} fill="var(--bg)" stroke="none" />
+      <ellipse
+        cx={spot.cx}
+        cy={spot.cy}
+        rx={15}
+        ry={9.5}
+        fill="var(--tint-jupiter)"
+        fillOpacity={0.3}
+        strokeWidth={0.9}
+      />
+      <ellipse
+        cx={spot.cx}
+        cy={spot.cy}
+        rx={11}
+        ry={6.6}
+        fill="var(--tint-spot)"
+        fillOpacity={0.6}
+        strokeWidth={1.3}
+      />
+      <path
+        d={`M${spot.cx - 6},${spot.cy} a6,3.4 0 1,1 6,3.4 a3,1.8 0 1,1 -2,-3`}
+        strokeWidth={0.9}
+        strokeDasharray={DOTS.dense}
+      />
+      {/* white ovals in the south */}
+      {[-24, -10, 6].map((dx) => (
+        <ellipse
+          key={dx}
+          cx={x + dx}
+          cy={y + 0.52 * r}
+          rx={3.4}
+          ry={1.9}
+          fill="var(--fg)"
+          fillOpacity={0.5}
+          strokeWidth={0.8}
+        />
+      ))}
+    </>
+  );
   return (
     <g>
-      <Body p={jupiter} tint="var(--tint-jupiter)" tintOpacity={0.3}>
-        {belts.map(([a, b], i) => {
-          const top = y + a * r;
-          const bottom = y + b * r;
-          const amp = 1.2 + (i % 2);
-          const d = `M${[...wavePts(top, amp, i), ...wavePts(bottom, amp, i + 2).reverse()].join(' L')} Z`;
-          return (
-            <g key={i}>
-              <path d={d} fill="var(--tint-jupiter-belt)" fillOpacity={0.45} stroke="none" />
-              <path d={d} fill="url(#land-dots)" fillOpacity={0.45} stroke="none" />
-              <path d={wave(top, amp, i)} strokeWidth={0.9} opacity={0.85} />
-              <path d={wave(bottom, amp, i + 2)} strokeWidth={0.9} opacity={0.85} />
-            </g>
-          );
-        })}
-        {/* festoons trailing from the north equatorial belt */}
-        {[-30, -12, 8, 26].map((dx) => (
-          <path
-            key={dx}
-            d={`M${x + dx},${f1(y - 0.14 * r)} q3,6 8,5`}
-            strokeWidth={0.9}
-            opacity={0.8}
-          />
-        ))}
-        {/* the Great Red Spot, sitting in its hollow */}
-        <ellipse cx={spot.cx} cy={spot.cy} rx={15} ry={9.5} fill="var(--bg)" stroke="none" />
-        <ellipse
-          cx={spot.cx}
-          cy={spot.cy}
-          rx={15}
-          ry={9.5}
-          fill="var(--tint-jupiter)"
-          fillOpacity={0.3}
-          strokeWidth={0.9}
-        />
-        <ellipse
-          cx={spot.cx}
-          cy={spot.cy}
-          rx={11}
-          ry={6.6}
-          fill="var(--tint-spot)"
-          fillOpacity={0.6}
-          strokeWidth={1.3}
-        />
-        <path
-          d={`M${spot.cx - 6},${spot.cy} a6,3.4 0 1,1 6,3.4 a3,1.8 0 1,1 -2,-3`}
-          strokeWidth={0.9}
-          strokeDasharray={DOTS.dense}
-        />
-        {/* white ovals in the south */}
-        {[-24, -10, 6].map((dx) => (
-          <ellipse
-            key={dx}
-            cx={x + dx}
-            cy={y + 0.52 * r}
-            rx={3.4}
-            ry={1.9}
-            fill="var(--fg)"
-            fillOpacity={0.5}
-            strokeWidth={0.8}
-          />
-        ))}
+      <Body p={jupiter} tint="var(--tint-jupiter)" tintOpacity={0.3} surface={turning}>
+        {bands}
       </Body>
       {/* Io, Europa, Ganymede and Callisto, lined up along the orbital plane */}
       {[
@@ -381,7 +421,32 @@ function Saturn() {
           </clipPath>
         </defs>
         {rings('back')}
-        <Body p={saturn} tint="var(--tint-saturn)" tintOpacity={0.34}>
+        <Body
+          p={saturn}
+          tint="var(--tint-saturn)"
+          tintOpacity={0.34}
+          surface={
+            <>
+              {/* a bright northern storm and a few eddies, so you can see it turn */}
+              <ellipse
+                cx={x - 9}
+                cy={y - 15}
+                rx={4.2}
+                ry={2.2}
+                fill="var(--fg)"
+                fillOpacity={0.45}
+                strokeWidth={0.9}
+              />
+              <path
+                d={`M${x - 3},${y - 15} q5,-1.6 10,0`}
+                strokeWidth={0.9}
+                strokeDasharray={DOTS.dense}
+              />
+              <path d={`M${x + 12},${y - 6} q3,-1.2 6,0`} strokeWidth={0.9} opacity={0.8} />
+              <path d={`M${x - 22},${y + 2} q3,1.2 6,0`} strokeWidth={0.9} opacity={0.8} />
+            </>
+          }
+        >
           <path d={`M${x - r},${y - 10} Q${x},${y - 7} ${x + r},${y - 10}`} strokeWidth={1} />
           <path
             d={`M${x - r},${y - 3} Q${x},${y} ${x + r},${y - 3}`}
@@ -454,26 +519,41 @@ function Uranus() {
         </clipPath>
       </defs>
       {ring('back')}
-      <Body p={uranus} tint="var(--tint-uranus)" tintOpacity={0.4}>
-        {/* the sunlit pole faces us: faint bands circle it */}
-        <circle
-          cx={x + 3}
-          cy={y - 2}
-          r={r * 0.32}
-          fill="var(--fg)"
-          fillOpacity={0.18}
-          strokeWidth={0.9}
-          strokeDasharray={DOTS.dense}
-        />
-        <circle
-          cx={x + 3}
-          cy={y - 2}
-          r={r * 0.62}
-          strokeWidth={0.9}
-          strokeDasharray={DOTS.medium}
-          opacity={0.7}
-        />
-      </Body>
+      <Body
+        p={uranus}
+        tint="var(--tint-uranus)"
+        tintOpacity={0.4}
+        spin="rotate"
+        surface={
+          <>
+            {/* the sunlit pole faces us: faint bands circle it, with a few bright clouds */}
+            <circle
+              cx={x + 3}
+              cy={y - 2}
+              r={r * 0.32}
+              fill="var(--fg)"
+              fillOpacity={0.18}
+              strokeWidth={0.9}
+              strokeDasharray={DOTS.dense}
+            />
+            <circle
+              cx={x + 3}
+              cy={y - 2}
+              r={r * 0.62}
+              strokeWidth={0.9}
+              strokeDasharray={DOTS.medium}
+              opacity={0.7}
+            />
+            <path d={`M${x + 9},${y - 12} q4,2 6,6`} stroke="var(--fg)" strokeWidth={1.3} />
+            <path
+              d={`M${x - 14},${y + 6} q2,5 7,7`}
+              stroke="var(--fg)"
+              strokeWidth={1.1}
+              opacity={0.8}
+            />
+          </>
+        }
+      />
       <g clipPath="url(#uranus-front)">{ring('front')}</g>
     </g>
   );
@@ -485,7 +565,32 @@ function Neptune() {
   const { x, y, r } = neptune;
   return (
     <g>
-      <Body p={neptune} tint="var(--tint-neptune)" tintOpacity={0.5}>
+      <Body
+        p={neptune}
+        tint="var(--tint-neptune)"
+        tintOpacity={0.5}
+        surface={
+          <>
+            <ellipse
+              cx={x - 5}
+              cy={y + 5}
+              rx={6.5}
+              ry={3.8}
+              fill="#0b1030"
+              fillOpacity={0.55}
+              strokeWidth={1}
+            />
+            <path d={`M${x - 12},${y + 11} q5,2.5 11,0`} stroke="var(--fg)" strokeWidth={1.6} />
+            <path d={`M${x + 6},${y + 13} q3,1 6,-1`} stroke="var(--fg)" strokeWidth={1.4} />
+            <path
+              d={`M${x - 6},${y - 15} q6,-2 12,1`}
+              stroke="var(--fg)"
+              strokeWidth={1.2}
+              opacity={0.8}
+            />
+          </>
+        }
+      >
         {[-12, -4, 14].map((dy, i) => (
           <path
             key={dy}
@@ -495,23 +600,6 @@ function Neptune() {
             opacity={0.8}
           />
         ))}
-        <ellipse
-          cx={x - 5}
-          cy={y + 5}
-          rx={6.5}
-          ry={3.8}
-          fill="#0b1030"
-          fillOpacity={0.55}
-          strokeWidth={1}
-        />
-        <path d={`M${x - 12},${y + 11} q5,2.5 11,0`} stroke="var(--fg)" strokeWidth={1.6} />
-        <path d={`M${x + 6},${y + 13} q3,1 6,-1`} stroke="var(--fg)" strokeWidth={1.4} />
-        <path
-          d={`M${x - 6},${y - 15} q6,-2 12,1`}
-          stroke="var(--fg)"
-          strokeWidth={1.2}
-          opacity={0.8}
-        />
       </Body>
       <circle cx={x - r - 13} cy={y - 10} r={2.8} fill="var(--bg)" {...LINE} strokeWidth={1} />
     </g>
@@ -533,6 +621,20 @@ const DRAWINGS: { p: Planet; art: ReactNode; ring: number }[] = [
 function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children: ReactNode }) {
   const { dest, setDest } = useDestination();
   const selected = dest === p.id;
+  const [dragging, setDragging] = useState(false);
+  // press and drag sideways to spin the planet faster; a plain click still picks it
+  const onPointerDown = (e: PointerEvent<SVGGElement>) => {
+    if (e.button !== 0) return;
+    grabPlanet(p.id, e.nativeEvent, e.currentTarget.ownerSVGElement);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: PointerEvent<SVGGElement>) => {
+    if (dragPlanet(e.nativeEvent) && !dragging) setDragging(true);
+  };
+  const onPointerEnd = (e: PointerEvent<SVGGElement>) => {
+    releasePlanet(e.nativeEvent);
+    setDragging(false);
+  };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -544,12 +646,19 @@ function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children
     <g
       className="planet-btn"
       data-selected={selected}
+      data-dragging={dragging || undefined}
       role="button"
       tabIndex={0}
       aria-label={`Fly to ${p.name}`}
       aria-pressed={selected}
-      onClick={() => setDest(p.id)}
+      onClick={() => {
+        if (!takeSwallowedClick(p.id)) setDest(p.id);
+      }}
       onKeyDown={onKey}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
     >
       {children}
       {ring > 0 && <circle className="planet-reticle" cx={p.x} cy={p.y} r={p.r + ring} />}

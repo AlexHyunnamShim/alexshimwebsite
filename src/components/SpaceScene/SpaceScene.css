@@ -249,6 +249,13 @@
   pointer-events: auto;
   cursor: pointer;
   outline: none;
+  /* sideways swipes spin the planet; vertical ones still scroll the page */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.space-scene .planet-btn[data-dragging] {
+  cursor: grabbing;
 }
 .space-scene .planet-hit {
   fill: transparent;
