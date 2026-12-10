@@ -34,3 +34,51 @@ export const PLANETS_BY_ID = Object.fromEntries(PLANETS.map((p) => [p.id, p])) a
   PlanetId,
   Planet
 >;
+
+/**
+ * Scene layouts. "wide" is the original 1600×900 landscape. "tall" is for portrait screens
+ * (phones, upright tablets): the scene gains sky above the text, and the planets gather into
+ * the middle column, which is all a tall screen shows of the landscape.
+ */
+export type SceneLayout = 'wide' | 'tall';
+
+/** Where each planet sits in the tall layout, and how much it is scaled down to fit. */
+const TALL: Record<PlanetId, { x: number; y: number; k: number }> = {
+  earth: { x: 948, y: 600, k: 0.5 },
+  jupiter: { x: 668, y: 312, k: 0.72 },
+  saturn: { x: 912, y: 222, k: 0.62 },
+  mars: { x: 838, y: 404, k: 0.85 },
+  venus: { x: 610, y: 462, k: 0.85 },
+  mercury: { x: 756, y: 196, k: 1 },
+  uranus: { x: 1000, y: 352, k: 0.8 },
+  neptune: { x: 724, y: 534, k: 0.85 },
+};
+
+export interface PlacedPlanet extends Planet {
+  /** Scale from the planet's drawing (at its wide-layout spot) to where it sits now. */
+  k: number;
+  /** Where the drawing was made: the wide-layout centre. */
+  drawX: number;
+  drawY: number;
+  drawR: number;
+}
+
+function place(p: Planet, layout: SceneLayout): PlacedPlanet {
+  const t = layout === 'tall' ? TALL[p.id] : { x: p.x, y: p.y, k: 1 };
+  return { ...p, x: t.x, y: t.y, r: p.r * t.k, k: t.k, drawX: p.x, drawY: p.y, drawR: p.r };
+}
+
+const PLACED: Record<SceneLayout, Record<PlanetId, PlacedPlanet>> = {
+  wide: Object.fromEntries(PLANETS.map((p) => [p.id, place(p, 'wide')])) as Record<
+    PlanetId,
+    PlacedPlanet
+  >,
+  tall: Object.fromEntries(PLANETS.map((p) => [p.id, place(p, 'tall')])) as Record<
+    PlanetId,
+    PlacedPlanet
+  >,
+};
+
+export function planetsFor(layout: SceneLayout) {
+  return PLACED[layout];
+}

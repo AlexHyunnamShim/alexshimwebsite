@@ -6,6 +6,7 @@
  * snowboarding (a chairlift, a rider carving the slope, a board planted in the regolith).
  */
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useSceneLayout } from './sceneLayout';
 import { DOTS, type Pt, rng, smoothPath, yAt } from './stipple';
 import { LEFT_RIDGE, MOUND, RIGHT_RIDGE } from './terrain';
 
@@ -324,11 +325,21 @@ function Snowflake({ x, y, r }: { x: number; y: number; r: number }) {
 }
 
 export function SkyHobbies() {
+  const tall = useSceneLayout() === 'tall';
   return (
     <g>
       <FriedEggPlanet x={92} y={520} />
-      <CameraSatellite x={800} y={488} s={0.6} />
-      <FloatingBook x={704} y={566} />
+      {tall ? (
+        <>
+          <CameraSatellite x={612} y={150} s={0.5} />
+          <FloatingBook x={1010} y={150} />
+        </>
+      ) : (
+        <>
+          <CameraSatellite x={800} y={488} s={0.6} />
+          <FloatingBook x={704} y={566} />
+        </>
+      )}
       <Snowflake x={128} y={338} r={7} />
       <Snowflake x={452} y={352} r={5} />
     </g>

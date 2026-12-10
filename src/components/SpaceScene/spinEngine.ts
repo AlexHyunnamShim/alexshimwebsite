@@ -53,7 +53,7 @@ interface Grab {
   moved: number;
   /** Recent speed while dragging, smoothed, in spinner units per second. */
   vel: number;
-  /** Screen px per scene unit at the time of the grab. */
+  /** Screen px per drawing unit at the time of the grab. */
   scale: number;
 }
 
@@ -140,10 +140,10 @@ export function registerSpinner(
 }
 
 /** Start a possible drag on a planet. */
-export function grabPlanet(id: PlanetId, e: PointerEvent, svg: SVGSVGElement | null) {
+export function grabPlanet(id: PlanetId, e: PointerEvent, art: SVGGraphicsElement | null) {
   if (!spinners.has(id) || grab) return;
   swallowClick.delete(id);
-  const ctm = svg?.getScreenCTM();
+  const ctm = art?.getScreenCTM();
   grab = {
     id,
     pointerId: e.pointerId,

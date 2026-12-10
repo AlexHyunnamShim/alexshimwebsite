@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useDestination } from '../../state/destination';
 import { NsxFront, NsxRear } from './NsxCraft';
-import { PLANETS_BY_ID } from './planetData';
+import { planetsFor } from './planetData';
+import { useSceneLayout } from './sceneLayout';
 import { DOTS } from './stipple';
 import { Trip, formatKm, parkedSnapshot, type View } from './tripMath';
 
@@ -20,8 +21,9 @@ interface Status {
 export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }) {
   const reduced = useReducedMotion();
   const { dest } = useDestination();
-  const planet = dest === 'moon' ? null : PLANETS_BY_ID[dest];
-  const [trip] = useState(() => new Trip(planet, PLANETS_BY_ID.earth));
+  const placed = planetsFor(useSceneLayout());
+  const planet = dest === 'moon' ? null : placed[dest];
+  const [trip] = useState(() => new Trip(planet, placed.earth));
   const planetRef = useRef(planet);
   const craftRef = useRef<SVGGElement>(null);
   const hitRef = useRef<SVGCircleElement>(null);

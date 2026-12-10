@@ -1,9 +1,10 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from 'react';
 import { useDestination } from '../../state/destination';
 import { Earth } from './Earth';
 import { Spin } from './Spin';
 import { dragPlanet, grabPlanet, releasePlanet, takeSwallowedClick } from './spinEngine';
-import { PLANETS_BY_ID, type Planet } from './planetData';
+import { PLANETS_BY_ID, type Planet, planetsFor } from './planetData';
+import { useSceneLayout } from './sceneLayout';
 import { DOTS, type Pt, jitter, rng, smoothPath } from './stipple';
 
 /*
@@ -621,11 +622,18 @@ const DRAWINGS: { p: Planet; art: ReactNode; ring: number }[] = [
 function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children: ReactNode }) {
   const { dest, setDest } = useDestination();
   const selected = dest === p.id;
+  // where the planet sits in this layout; its drawing is moved and scaled there
+  const at = planetsFor(useSceneLayout())[p.id];
+  const moved = at.k !== 1 || at.x !== p.x || at.y !== p.y;
+  const place = moved
+    ? `translate(${(at.x - p.x * at.k).toFixed(1)} ${(at.y - p.y * at.k).toFixed(1)}) scale(${at.k})`
+    : undefined;
+  const artRef = useRef<SVGGElement>(null);
   const [dragging, setDragging] = useState(false);
   // press and drag sideways to spin the planet faster; a plain click still picks it
   const onPointerDown = (e: PointerEvent<SVGGElement>) => {
     if (e.button !== 0) return;
-    grabPlanet(p.id, e.nativeEvent, e.currentTarget.ownerSVGElement);
+    grabPlanet(p.id, e.nativeEvent, artRef.current);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent<SVGGElement>) => {
@@ -641,7 +649,8 @@ function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children
       setDest(p.id);
     }
   };
-  const labelY = p.y - p.r - (p.id === 'earth' ? 26 : p.id === 'saturn' ? 26 : ring + 6);
+  const labelY =
+    at.y - at.r - (p.id === 'earth' || p.id === 'saturn' ? 26 * at.k : ring * at.k + 6);
   return (
     <g
       className="planet-btn"
@@ -660,10 +669,17 @@ function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
     >
-      {children}
-      {ring > 0 && <circle className="planet-reticle" cx={p.x} cy={p.y} r={p.r + ring} />}
-      <circle className="planet-hit" cx={p.x} cy={p.y} r={p.r + Math.max(ring, 12)} />
-      <text className="planet-label" x={p.x} y={labelY} textAnchor="middle">
+      <g ref={artRef} transform={place}>
+        {children}
+        {ring > 0 && <circle className="planet-reticle" cx={p.x} cy={p.y} r={p.r + ring} />}
+      </g>
+      <circle
+        className="planet-hit"
+        cx={at.x}
+        cy={at.y}
+        r={at.r + Math.max(ring * at.k, moved ? 16 : 12)}
+      />
+      <text className="planet-label" x={at.x} y={labelY} textAnchor="middle">
         {p.name}
       </text>
     </g>

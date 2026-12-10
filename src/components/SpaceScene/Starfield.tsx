@@ -23,6 +23,20 @@ const STARS: Star[] = Array.from({ length: 150 }, () => {
   };
 });
 
+/** Extra sky above the scene, shown only by the tall (portrait) layout. */
+const HIGH_STARS: Star[] = Array.from({ length: 90 }, () => {
+  const big = rand() < 0.12;
+  return {
+    x: 380 + rand() * 840,
+    y: -900 + rand() * 900,
+    r: big ? 1.5 + rand() * 0.8 : 0.5 + rand() * 0.7,
+    twinkle: rand() < 0.35,
+    delay: rand() * 6,
+    dur: 3 + rand() * 4,
+  };
+});
+const ALL_STARS = [...STARS, ...HIGH_STARS];
+
 /** A few brighter stars drawn as tiny four-point sparkles. */
 const SPARKLES: [number, number, number][] = [
   [212, 300, 5],
@@ -44,7 +58,7 @@ const DUST: [number, number][] = [
 export function Starfield() {
   return (
     <g className="starfield">
-      {STARS.map((s, i) => (
+      {ALL_STARS.map((s, i) => (
         <circle
           key={i}
           cx={s.x}

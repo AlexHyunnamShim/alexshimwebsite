@@ -5,7 +5,7 @@
  * (1 / depth), and moving between two poses moves in a straight 3D line, so the craft
  * shrinks as it leaves, crawls near the far end, and grows again on the way back.
  */
-import type { Planet } from './planetData';
+import type { Planet, SceneLayout } from './planetData';
 
 export interface Pose {
   x: number;
@@ -14,9 +14,36 @@ export interface Pose {
 }
 export type View = 'rear' | 'front';
 
-/** Lift-off spot near the viewer. */
-export const HOME: Pose = { x: 720, y: 790, s: 2.1 };
-const CENTER = { x: 800, y: 450 };
+/** Lift-off spot near the viewer, and the vanishing point trips head toward, per layout. */
+interface Stage {
+  home: Pose;
+  center: { x: number; y: number };
+  /** How small the craft gets at a planet: scale = r / div, kept within [min, max]. */
+  arrive: { div: number; min: number; max: number };
+}
+const STAGES: Record<SceneLayout, Stage> = {
+  wide: {
+    home: { x: 720, y: 790, s: 2.1 },
+    center: { x: 800, y: 450 },
+    arrive: { div: 1500, min: 0.03, max: 0.15 },
+  },
+  // a phone shows the scene smaller, so the craft stays bigger out there to stay visible
+  tall: {
+    home: { x: 800, y: 800, s: 1.5 },
+    center: { x: 800, y: 380 },
+    arrive: { div: 520, min: 0.12, max: 0.24 },
+  },
+};
+let HOME: Pose = STAGES.wide.home;
+let CENTER = STAGES.wide.center;
+let ARRIVE = STAGES.wide.arrive;
+
+/** Switch layouts. Trips made before the switch should be thrown away. */
+export function setTripLayout(layout: SceneLayout) {
+  HOME = STAGES[layout].home;
+  CENTER = STAGES[layout].center;
+  ARRIVE = STAGES[layout].arrive;
+}
 const PAUSE_MS = 3_500;
 const TURN_MS = 900;
 const TRAIL_SPAN = 0.22;
@@ -27,7 +54,7 @@ export function arrivalPose(p: Planet): Pose {
   return {
     x: p.x - 0.15 * p.r,
     y: p.y + 0.25 * p.r,
-    s: Math.min(0.15, Math.max(0.03, p.r / 1500)),
+    s: Math.min(ARRIVE.max, Math.max(ARRIVE.min, p.r / ARRIVE.div)),
   };
 }
 
@@ -96,14 +123,14 @@ export interface Snapshot {
 }
 
 /** Parked on the Moon, facing the viewer, until a planet is picked. */
-const PARKED: Hold = {
+const parked = (): Hold => ({
   kind: 'parked',
   at: HOME,
   dur: Infinity,
   viewA: 'front',
   viewB: 'front',
   km: 0,
-};
+});
 
 /**
  * Runs the loop: fly out to the destination, pause, fly home, refuel, repeat.
@@ -124,7 +151,7 @@ export class Trip {
     this.dest = dest ?? fallback;
     this.pending = this.dest;
     this.homeBound = !dest;
-    this.seg = dest ? this.leg(HOME, dest, 'out', 0) : PARKED;
+    this.seg = dest ? this.leg(HOME, dest, 'out', 0) : parked();
   }
 
   private leg(from: Pose, planet: Planet, kind: Leg['kind'], kmFrom: number): Leg {
@@ -160,16 +187,16 @@ export class Trip {
       case 'atDest':
         return this.leg(s.at, this.dest, 'back', s.km);
       case 'back':
-        if (this.homeBound) return PARKED;
+        if (this.homeBound) return parked();
         return { kind: 'home', at: HOME, dur: PAUSE_MS, viewA: 'front', viewB: 'rear', km: 0 };
       case 'home':
-        if (this.homeBound) return PARKED;
+        if (this.homeBound) return parked();
         this.dest = this.pending;
         return this.leg(HOME, this.dest, 'out', 0);
       case 'turn':
         return this.leg(s.at, this.dest, this.homeBound ? 'back' : 'out', s.km);
       case 'parked':
-        return PARKED;
+        return parked();
     }
   }
 
@@ -192,7 +219,7 @@ export class Trip {
       // already heading home: it simply stays on arrival
       if (this.seg.kind === 'back') return;
       if (this.seg.kind === 'home') {
-        this.seg = PARKED;
+        this.seg = parked();
         this.t = 0;
         return;
       }

@@ -4,17 +4,91 @@ import { Journey } from './Journey';
 import { TripTracker } from './TripTracker';
 import { Starfield } from './Starfield';
 import { Surface } from './Surface';
-import { useRef } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
+import type { SceneLayout } from './planetData';
+import { SceneLayoutContext, TALL_BELOW_ASPECT } from './sceneLayout';
+import { setTripLayout } from './tripMath';
 import './SpaceScene.css';
+
+const WIDE_VIEWBOX = '0 0 1600 900';
+
+/** In the tall layout everything drawn sits below this line, so it must clear the text. */
+const TALL_CLEAR_Y = 100;
+/** Scene units the tall layout's planet column needs across. */
+const TALL_MIN_WIDTH = 560;
+
+/**
+ * Wide screens show the 1600×900 landscape. Tall ones show a column of it centred on
+ * x = 800, scaled so the planets fill the space between the hero text (`textPx`, its
+ * bottom measured from the top of the scene) and the bottom of the screen.
+ */
+interface View {
+  layout: SceneLayout;
+  viewBox: string;
+  /** Screen px per scene unit. */
+  scale: number;
+}
+
+function viewFor(w: number, h: number, textPx: number): View {
+  if (!w || !h || w / h >= TALL_BELOW_ASPECT)
+    return { layout: 'wide', viewBox: WIDE_VIEWBOX, scale: 1 };
+  const fit = (h - textPx - 12) / (900 - TALL_CLEAR_Y);
+  // px per scene unit: fill the space under the text, but keep the planet column on screen
+  const scale = Math.max(0.25, Math.min(fit, w / TALL_MIN_WIDTH));
+  const vw = w / scale;
+  const vh = h / scale;
+  return {
+    layout: 'tall',
+    scale,
+    viewBox: `${(800 - vw / 2).toFixed(1)} ${(900 - vh).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`,
+  };
+}
+
+/** How far below the top of the scene the hero's text reaches, in px. */
+function textBottom(svg: SVGSVGElement) {
+  const top = svg.getBoundingClientRect().top;
+  let bottom = 0;
+  document.querySelectorAll('.hero__headline, .hero__blurb').forEach((el) => {
+    bottom = Math.max(bottom, el.getBoundingClientRect().bottom - top);
+  });
+  return bottom;
+}
 
 /** The hand-drawn, dotted line-art space landscape behind the hero. */
 export function SpaceScene() {
   const tipRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [view, setView] = useState(() => viewFor(0, 0, 0));
+
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const measure = () => {
+      const next = viewFor(svg.clientWidth, svg.clientHeight, textBottom(svg));
+      setView((v) => (v.layout === next.layout && v.viewBox === next.viewBox ? v : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(svg);
+    document.querySelectorAll('.hero__headline, .hero__blurb').forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, []);
+
+  // the trip's lift-off spot depends on the layout; a layout change starts a fresh trip
+  setTripLayout(view.layout);
+
   return (
-    <>
+    <SceneLayoutContext.Provider value={view.layout}>
       <svg
+        ref={svgRef}
         className="space-scene"
-        viewBox="0 0 1600 900"
+        data-layout={view.layout}
+        style={
+          view.layout === 'tall'
+            ? ({ '--planet-label': `${(11 / view.scale).toFixed(1)}px` } as CSSProperties)
+            : undefined
+        }
+        viewBox={view.viewBox}
         preserveAspectRatio="xMidYMax slice"
         role="img"
         aria-labelledby="scene-title"
@@ -41,9 +115,9 @@ export function SpaceScene() {
         <GroundHobbies />
 
         {/* the focal point: the craft on its round trip */}
-        <Journey tipRef={tipRef} />
+        <Journey key={view.layout} tipRef={tipRef} />
       </svg>
       <TripTracker ref={tipRef} />
-    </>
+    </SceneLayoutContext.Provider>
   );
 }
