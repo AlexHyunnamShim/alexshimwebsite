@@ -90,7 +90,7 @@
   color: var(--fg);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (orientation: portrait) {
   .hero__dest {
     justify-content: flex-start;
   }
@@ -104,5 +104,24 @@
   .hero__blurb {
     text-align: left;
     margin-top: 0;
+  }
+}
+
+/* a phone on its side: little height, so keep the text compact and the sky below it clear */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hero {
+    padding-top: calc(var(--header-h) + 12px);
+  }
+  .hero__headline {
+    font-size: clamp(28px, min(5.6vw, 10svh), 96px);
+  }
+  .hero__blurb {
+    margin-top: 0;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    line-height: 1.5;
+  }
+  .hero__dest {
+    margin-top: 4px;
   }
 }

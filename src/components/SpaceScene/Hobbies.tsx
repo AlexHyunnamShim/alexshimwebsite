@@ -325,14 +325,19 @@ function Snowflake({ x, y, r }: { x: number; y: number; r: number }) {
 }
 
 export function SkyHobbies() {
-  const tall = useSceneLayout() === 'tall';
+  const layout = useSceneLayout();
   return (
     <g>
       <FriedEggPlanet x={92} y={520} />
-      {tall ? (
+      {layout === 'tall' ? (
         <>
           <CameraSatellite x={612} y={150} s={0.5} />
           <FloatingBook x={1010} y={150} />
+        </>
+      ) : layout === 'short' ? (
+        <>
+          <CameraSatellite x={760} y={560} s={0.5} />
+          <FloatingBook x={1010} y={600} />
         </>
       ) : (
         <>
@@ -340,8 +345,12 @@ export function SkyHobbies() {
           <FloatingBook x={704} y={566} />
         </>
       )}
-      <Snowflake x={128} y={338} r={7} />
-      <Snowflake x={452} y={352} r={5} />
+      {layout !== 'short' && (
+        <>
+          <Snowflake x={128} y={338} r={7} />
+          <Snowflake x={452} y={352} r={5} />
+        </>
+      )}
     </g>
   );
 }

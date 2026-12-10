@@ -14,6 +14,8 @@ const WIDE_VIEWBOX = '0 0 1600 900';
 
 /** In the tall layout everything drawn sits below this line, so it must clear the text. */
 const TALL_CLEAR_Y = 100;
+/** Scenes this short (px) on a wide screen are a phone on its side. */
+const SHORT_MAX_HEIGHT = 460;
 /** Scene units the tall layout's planet column needs across. */
 const TALL_MIN_WIDTH = 560;
 
@@ -30,8 +32,12 @@ interface View {
 }
 
 function viewFor(w: number, h: number, textPx: number): View {
-  if (!w || !h || w / h >= TALL_BELOW_ASPECT)
-    return { layout: 'wide', viewBox: WIDE_VIEWBOX, scale: 1 };
+  if (!w || !h) return { layout: 'wide', viewBox: WIDE_VIEWBOX, scale: 1 };
+  if (w / h >= TALL_BELOW_ASPECT) {
+    // a phone on its side: same landscape, planets lowered out from under the text
+    const layout = h <= SHORT_MAX_HEIGHT && w / h >= 1.3 ? 'short' : 'wide';
+    return { layout, viewBox: WIDE_VIEWBOX, scale: Math.max(w / 1600, h / 900) };
+  }
   const fit = (h - textPx - 12) / (900 - TALL_CLEAR_Y);
   // px per scene unit: fill the space under the text, but keep the planet column on screen
   const scale = Math.max(0.25, Math.min(fit, w / TALL_MIN_WIDTH));
@@ -84,7 +90,7 @@ export function SpaceScene() {
         className="space-scene"
         data-layout={view.layout}
         style={
-          view.layout === 'tall'
+          view.layout !== 'wide'
             ? ({ '--planet-label': `${(11 / view.scale).toFixed(1)}px` } as CSSProperties)
             : undefined
         }

@@ -40,7 +40,7 @@ export const PLANETS_BY_ID = Object.fromEntries(PLANETS.map((p) => [p.id, p])) a
  * (phones, upright tablets): the scene gains sky above the text, and the planets gather into
  * the middle column, which is all a tall screen shows of the landscape.
  */
-export type SceneLayout = 'wide' | 'tall';
+export type SceneLayout = 'wide' | 'tall' | 'short';
 
 /** Where each planet sits in the tall layout, and how much it is scaled down to fit. */
 const TALL: Record<PlanetId, { x: number; y: number; k: number }> = {
@@ -54,6 +54,22 @@ const TALL: Record<PlanetId, { x: number; y: number; k: number }> = {
   neptune: { x: 724, y: 534, k: 0.85 },
 };
 
+/**
+ * The "short" layout is for phones held sideways: the landscape keeps its full width, but
+ * the text takes the top third, so the planets drop into a band above the horizon and Earth
+ * rises lower, half behind the ground.
+ */
+const SHORT: Record<PlanetId, { x: number; y: number; k: number }> = {
+  earth: { x: 1260, y: 668, k: 0.72 },
+  saturn: { x: 236, y: 520, k: 0.75 },
+  jupiter: { x: 440, y: 492, k: 0.75 },
+  mars: { x: 650, y: 470, k: 0.8 },
+  venus: { x: 320, y: 566, k: 0.8 },
+  mercury: { x: 560, y: 590, k: 1 },
+  uranus: { x: 904, y: 502, k: 0.8 },
+  neptune: { x: 850, y: 610, k: 0.8 },
+};
+
 export interface PlacedPlanet extends Planet {
   /** Scale from the planet's drawing (at its wide-layout spot) to where it sits now. */
   k: number;
@@ -64,7 +80,8 @@ export interface PlacedPlanet extends Planet {
 }
 
 function place(p: Planet, layout: SceneLayout): PlacedPlanet {
-  const t = layout === 'tall' ? TALL[p.id] : { x: p.x, y: p.y, k: 1 };
+  const t =
+    layout === 'tall' ? TALL[p.id] : layout === 'short' ? SHORT[p.id] : { x: p.x, y: p.y, k: 1 };
   return { ...p, x: t.x, y: t.y, r: p.r * t.k, k: t.k, drawX: p.x, drawY: p.y, drawR: p.r };
 }
 
@@ -74,6 +91,10 @@ const PLACED: Record<SceneLayout, Record<PlanetId, PlacedPlanet>> = {
     PlacedPlanet
   >,
   tall: Object.fromEntries(PLANETS.map((p) => [p.id, place(p, 'tall')])) as Record<
+    PlanetId,
+    PlacedPlanet
+  >,
+  short: Object.fromEntries(PLANETS.map((p) => [p.id, place(p, 'short')])) as Record<
     PlanetId,
     PlacedPlanet
   >,

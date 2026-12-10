@@ -299,6 +299,7 @@
 }
 
 /* the tall (portrait) scene is drawn at its own scale; keep its labels about 11px on screen */
-.space-scene[data-layout='tall'] .planet-label {
+.space-scene[data-layout='tall'] .planet-label,
+.space-scene[data-layout='short'] .planet-label {
   font-size: var(--planet-label, 22px);
 }

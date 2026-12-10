@@ -6,6 +6,7 @@
  * shrinks as it leaves, crawls near the far end, and grows again on the way back.
  */
 import type { Planet, SceneLayout } from './planetData';
+import { HORIZON } from './terrain';
 
 export interface Pose {
   x: number;
@@ -26,6 +27,12 @@ const STAGES: Record<SceneLayout, Stage> = {
     home: { x: 720, y: 790, s: 2.1 },
     center: { x: 800, y: 450 },
     arrive: { div: 1500, min: 0.03, max: 0.15 },
+  },
+  // a phone held sideways: the same lift-off, a bigger craft out at the planets
+  short: {
+    home: { x: 720, y: 790, s: 2.1 },
+    center: { x: 800, y: 520 },
+    arrive: { div: 900, min: 0.08, max: 0.2 },
   },
   // a phone shows the scene smaller, so the craft stays bigger out there to stay visible
   tall: {
@@ -53,7 +60,8 @@ const EARTH_KM = 384_400;
 export function arrivalPose(p: Planet): Pose {
   return {
     x: p.x - 0.15 * p.r,
-    y: p.y + 0.25 * p.r,
+    // stay above the horizon when the planet is half risen behind the ground
+    y: Math.min(p.y + 0.25 * p.r, HORIZON - 24),
     s: Math.min(ARRIVE.max, Math.max(ARRIVE.min, p.r / ARRIVE.div)),
   };
 }
