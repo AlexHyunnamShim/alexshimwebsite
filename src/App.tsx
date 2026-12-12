@@ -4,6 +4,7 @@ import { Experience } from './components/Experience';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { Projects } from './components/Projects';
 import { SpaceScene } from './components/SpaceScene/SpaceScene';
 import type { Destination } from './components/SpaceScene/planetData';
 import { DestinationContext } from './state/destination';
@@ -25,6 +26,7 @@ export default function App() {
         </div>
         <About />
         <Experience />
+        <Projects />
         <Contact />
       </main>
       <Footer />

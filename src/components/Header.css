@@ -34,6 +34,12 @@
   color: var(--fg);
 }
 
+/* five links don't fit a phone; About is the next thing down anyway */
+@media (max-width: 560px) {
+  .site-header__nav li:has([href='#about']) {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   .site-header .mono-meta {
     font-size: 11px;
@@ -43,12 +49,20 @@
     white-space: nowrap;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .site-header .mono-meta {
     font-size: 10px;
     letter-spacing: 0.02em;
   }
   .site-header__nav {
     gap: 10px;
+  }
+}
+@media (max-width: 350px) {
+  .site-header .mono-meta {
+    letter-spacing: 0;
+  }
+  .site-header__nav {
+    gap: 6px;
   }
 }

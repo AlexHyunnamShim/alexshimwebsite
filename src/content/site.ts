@@ -23,6 +23,18 @@ export interface EducationItem {
   logo?: string;
 }
 
+export interface ProjectItem {
+  name: string;
+  kind: string;
+  href: string;
+  /** Call to action on the link, e.g. "Play in your browser". */
+  cta: string;
+  description: string;
+  tags: string[];
+  /** 16:9 picture, served from public/projects/. */
+  image: { src: string; alt: string };
+}
+
 export interface ContactLink {
   label: string;
   href: string;
@@ -145,6 +157,22 @@ export const site = {
       end: '2023',
     },
   ] satisfies EducationItem[],
+
+  projects: [
+    {
+      name: 'Pocket Front',
+      kind: 'Browser game',
+      href: 'https://worldwargame.alexshim1216.workers.dev/',
+      cta: 'Play in your browser',
+      description:
+        'A WWII real-time strategy game in isometric pixel art. Pick one of three factions, mine ore and oil, raise a base, and send infantry, tanks and aircraft through the fog of war. There is a tutorial, three historical campaigns, skirmishes against the computer, and multiplayer.',
+      tags: ['Real-time strategy', 'Pixel art', 'Mouse, keyboard or touch'],
+      image: {
+        src: '/projects/pocket-front.webp',
+        alt: 'Pocket Front: four engineers beside a headquarters, with ore deposits around the base',
+      },
+    },
+  ] satisfies ProjectItem[],
 
   resumeUrl: '/Alex-Shim-Resume.pdf',
 

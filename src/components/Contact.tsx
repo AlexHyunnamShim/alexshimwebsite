@@ -6,7 +6,7 @@ import './Contact.css';
 export function Contact() {
   const email = site.contact.links.find((l) => l.icon === 'mail');
   return (
-    <Section id="contact" index="03" title="Contact">
+    <Section id="contact" index="04" title="Contact">
       <p className="contact__intro">{site.contact.intro}</p>
       {email && (
         <p>
