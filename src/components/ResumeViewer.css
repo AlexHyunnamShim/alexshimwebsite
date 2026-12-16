@@ -1,0 +1,106 @@
+.resume-viewer__open {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.resume-viewer {
+  width: min(880px, 100vw - 2 * var(--space-3));
+  max-height: calc(100dvh - 2 * var(--space-3));
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.resume-viewer::backdrop {
+  background: rgba(10, 9, 8, 0.78);
+}
+.resume-viewer__sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2 * var(--space-3) - 2px);
+}
+.resume-viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
+}
+.resume-viewer__bar h2 {
+  margin: 0 auto 0 0;
+  font-weight: normal;
+}
+.resume-viewer__bar > * {
+  white-space: nowrap;
+}
+.resume-viewer__bar a,
+.resume-viewer__bar button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  background: none;
+  border: 0;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.resume-viewer__bar a:hover,
+.resume-viewer__bar button:hover {
+  color: var(--glow);
+}
+.resume-viewer__body {
+  overflow: auto;
+  padding: var(--space-3);
+  overscroll-behavior: contain;
+}
+.resume-viewer__pages {
+  display: grid;
+  gap: var(--space-3);
+}
+.resume-viewer__page {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 2px;
+}
+.resume-viewer__note {
+  margin: 0 0 var(--space-3);
+  color: var(--fg-muted);
+}
+.resume-viewer__note a {
+  color: var(--fg);
+}
+
+@media (max-width: 560px) {
+  .resume-viewer {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .resume-viewer__sheet {
+    max-height: 100dvh;
+    height: 100%;
+  }
+  .resume-viewer__who {
+    display: none;
+  }
+  .resume-viewer__bar {
+    gap: var(--space-2);
+  }
+  .resume-viewer__body {
+    padding: var(--space-2);
+    flex: 1;
+  }
+}

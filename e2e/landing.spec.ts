@@ -302,6 +302,53 @@ test.describe('the cockpit', () => {
     });
 });
 
+test.describe('the résumé', () => {
+  for (const [w, h] of [
+    [1280, 800],
+    [390, 844],
+  ])
+    test(`reads in place on Mars, nothing downloaded, at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      const downloads: string[] = [];
+      page.on('download', (d) => downloads.push(d.suggestedFilename()));
+      await page.goto('/#mars');
+      await expectLanded(page, 'experience');
+      await page.getByRole('button', { name: 'View résumé' }).click();
+      const viewer = page.getByRole('dialog', { name: /Résumé/ });
+      await expect(viewer).toBeVisible();
+      await expect(viewer.getByRole('button', { name: /Close/ })).toBeFocused();
+      // its pages are drawn, and their text is there for screen readers
+      await expect(viewer.locator('canvas.resume-viewer__page').first()).toBeVisible({
+        timeout: 10_000,
+      });
+      await expect(viewer).toContainText('Alex Shim');
+      const page1 = await viewer.locator('canvas').first().boundingBox();
+      expect(page1!.width).toBeGreaterThan(w > 600 ? 600 : 330);
+      // the bar's controls stay on one line
+      const bar = await viewer.locator('.resume-viewer__bar').boundingBox();
+      expect(bar!.height).toBeLessThan(70);
+      expect(await new AxeBuilder({ page }).include('.resume-viewer').analyze()).toHaveProperty(
+        'violations',
+        [],
+      );
+      // Escape closes the viewer, not the landing
+      await page.keyboard.press('Escape');
+      await expect(viewer).toBeHidden();
+      await expect(page).toHaveURL(/#mars$/);
+      await expect(landing(page)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'View résumé' })).toBeFocused();
+      expect(downloads).toEqual([]);
+    });
+
+  test('also reads in place on the plain page', async ({ page }) => {
+    await page.goto('/#experience');
+    await page.getByRole('button', { name: 'View résumé' }).click();
+    await expect(page.locator('canvas.resume-viewer__page').first()).toBeVisible({
+      timeout: 10_000,
+    });
+  });
+});
+
 test.describe('turning the phone', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
