@@ -127,6 +127,8 @@ export interface Snapshot {
   kmToGo: number;
   /** Shown under the label when there is no distance left to show. */
   detail?: string;
+  /** Standing on its pad on the Moon (where a trip boards it). */
+  parked?: boolean;
   trail: Pose[];
 }
 
@@ -340,6 +342,7 @@ function parkedAtHome(): Snapshot {
     kmToGo: 0,
     detail: 'pick a destination',
     trail: [],
+    parked: true,
   };
 }
 

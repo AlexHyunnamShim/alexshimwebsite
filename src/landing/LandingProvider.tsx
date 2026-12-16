@@ -21,21 +21,37 @@ import { SECTION_FOR_PLANET, type SectionId, WORLDS, sectionFromHash } from './w
  * - the trip route: clicking a planet. A flight from the cockpit, then the section on that
  *   world. The address is the planet: /#mars.
  *
+ * Where the ship is: parked on the Moon (the hero scene) until a planet is picked, then on
+ * whichever world it last landed on. Every trip boards the ship where it stands and flies from
+ * there, every time. Going home is a trip too: from the planet back to the Moon.
+ *
  * History rules for the trip route:
  *   planet clicked (from space or from a landing)  push   #mars, depth + 1
  *   another planet picked mid-flight              replace (Back skips the planet never reached)
- *   Back to space                                 go back exactly `depth` entries, to before the
- *                                                 trip; after a deep link, replace with /
+ *   Home (fly back to the Moon)                   fly, then go back exactly `depth` entries, to
+ *                                                 before the trip; after a deep link, replace with /
  *   browser Back / Forward                        step through the stops, shown without a flight
  *   a header link while landed                    the plain route: leave the landing, scroll
  */
+
+/**
+ * PROTOTYPE SWITCH (Alex's call): what the landing's "home" button does.
+ *   fly    a trip back to the Moon, like any other (default)
+ *   leave  a plain fade back to the page, the ship staying where it landed
+ * ?home=leave tries the other one.
+ */
+export const homeMode = (): 'fly' | 'leave' =>
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('home') === 'leave'
+    ? 'leave'
+    : 'fly';
 
 export type Phase = 'space' | 'flying' | 'landed';
 
 export interface FlightPlan {
   /** Where the flight starts: the Moon (home) or the world you're leaving. */
   from: PlanetId | 'moon';
-  to: PlanetId;
+  /** Where it lands: a planet, or home to the Moon. */
+  to: PlanetId | 'moon';
   /** Bumped on each new flight, so the flight view restarts. */
   id: number;
 }
@@ -45,6 +61,10 @@ interface TripState {
   section: SectionId | null;
   phase: Phase;
   flight: FlightPlan | null;
+  /** The ship is being boarded: the place it's parked in stays on screen until take-off. */
+  boarding: boolean;
+  /** The flight calls this when boarding ends and the take-off begins. */
+  boarded: () => void;
   /** How the visitor got to this landing: by flying, or a fade (Back, Forward, a link in). */
   via: 'flight' | 'fade';
   visit: (s: SectionId) => void;
@@ -59,6 +79,8 @@ const Ctx = createContext<TripState>({
   section: null,
   phase: 'space',
   flight: null,
+  boarding: false,
+  boarded: () => {},
   via: 'fade',
   visit: () => {},
   arrive: () => {},
@@ -89,22 +111,6 @@ interface Entry {
 const entry = () => (history.state ?? {}) as Entry;
 
 /** Cross-fade the page between two states, where the browser can. */
-/**
- * Planets already flown to in this browser session (sessionStorage), so a repeat trip is a
- * fade rather than the whole flight again. Returns whether `planet` was already there, and
- * records it.
- */
-function flown(planet: string) {
-  try {
-    const seen: string[] = JSON.parse(sessionStorage.getItem('flown') ?? '[]');
-    if (seen.includes(planet)) return true;
-    sessionStorage.setItem('flown', JSON.stringify([...seen, planet]));
-  } catch {
-    // storage blocked: every trip flies
-  }
-  return false;
-}
-
 function fade(update: () => void, ms: number) {
   const d = document as Document & {
     startViewTransition?: (cb: () => void) => { finished: Promise<void> };
@@ -123,6 +129,7 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('space');
   const [flight, setFlight] = useState<FlightPlan | null>(null);
   const [via, setVia] = useState<'flight' | 'fade'>('fade');
+  const [boarding, setBoarding] = useState(false);
   const live = useRef({ section, phase, flight, reduced });
   useLayoutEffect(() => {
     live.current = { section, phase, flight, reduced };
@@ -130,6 +137,8 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   const flights = useRef(0);
   /** The section the current flight is heading for. */
   const target = useRef<SectionId | null>(null);
+  /** The current flight is the trip home to the Moon. */
+  const homeward = useRef(false);
   /** Who sent us, to hand focus back on the way home. */
   const opener = useRef<Element | null>(null);
   /** The address last acted on: popstate and hashchange can both fire for one change. */
@@ -140,7 +149,9 @@ export function LandingProvider({ children }: { children: ReactNode }) {
     setSection(s);
     setPhase(s ? 'landed' : 'space');
     setFlight(null);
+    setBoarding(false);
     target.current = null;
+    homeward.current = false;
   };
 
   const visit = (s: SectionId) => {
@@ -158,13 +169,15 @@ export function LandingProvider({ children }: { children: ReactNode }) {
     else
       history.pushState({ trip: s, depth: depth + 1, deepRoot } satisfies Entry, '', `#${planet}`);
     handled.current = location.hash;
-    // the flight plays the first time to each planet in a visit; going back there fades
-    const again = flown(planet);
-    if (still || again) {
+    // every trip flies, every time; only reduced motion fades
+    if (still) {
       void fade(() => show(s), 150);
       return;
     }
     target.current = s;
+    homeward.current = false;
+    // a course change mid-flight doesn't board again
+    setBoarding(now !== 'flying');
     setPhase('flying');
     setFlight({
       from: here ? PLANET_FOR_SECTION[here] : 'moon',
@@ -174,6 +187,11 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   };
 
   const arrive = () => {
+    if (homeward.current) {
+      homeward.current = false;
+      goBack();
+      return;
+    }
     const s = target.current;
     if (s) show(s, 'flight');
   };
@@ -194,7 +212,23 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   /** Set while stepping back to a deep link's first stop, which then becomes plain space. */
   const clearRoot = useRef(false);
 
+  /** Home: a trip back to the Moon from the planet the ship is on, then back to the page. */
   const backToSpace = () => {
+    const { phase: now, section: here, reduced: still } = live.current;
+    if (now === 'flying') return;
+    if (now === 'landed' && here && !still && homeMode() === 'fly') {
+      homeward.current = true;
+      target.current = null;
+      setBoarding(true);
+      setPhase('flying');
+      setFlight({ from: PLANET_FOR_SECTION[here], to: 'moon', id: ++flights.current });
+      return;
+    }
+    goBack();
+  };
+
+  /** Back to the page: to the history entry before the trip began. */
+  const goBack = () => {
     const { depth = 0, deepRoot } = entry();
     if (depth > 0) {
       // back to the entry before the trip began; popstate does the rest
@@ -284,10 +318,22 @@ export function LandingProvider({ children }: { children: ReactNode }) {
     h?.focus({ preventScroll: true });
   }, [phase, section]);
 
+  const boarded = () => setBoarding(false);
   const value = useMemo(
-    () => ({ section, phase, flight, via, visit, arrive, backToSpace, cancel }),
+    () => ({
+      section,
+      phase,
+      flight,
+      boarding,
+      boarded,
+      via,
+      visit,
+      arrive,
+      backToSpace,
+      cancel,
+    }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [section, phase, flight, via],
+    [section, phase, flight, boarding, via],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

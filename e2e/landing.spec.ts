@@ -48,6 +48,15 @@ async function flyFromSpace(page: Page, s: Section) {
   await expectLanded(page, s);
 }
 
+/** Fly home from a landing: the ship takes off for the Moon; skip the flight. */
+async function goHome(page: Page) {
+  await page.locator('.landing__back').click();
+  await expect(flight(page)).toBeVisible();
+  await expect(page.locator('.flight__route')).toContainText('the Moon');
+  await page.keyboard.press('Enter');
+  await expectInSpace(page);
+}
+
 /** Hop from one landing to another through its links, skipping the flight. */
 async function hop(page: Page, s: Section) {
   await page.locator('.landing__hops').getByRole('link', { name: SECTIONS[s].heading }).click();
@@ -71,8 +80,7 @@ test.describe('the bug: Back to space after hopping', () => {
     await hop(page, 'projects');
     await hop(page, 'contact');
     await hop(page, 'about');
-    await page.locator('.landing__back').click();
-    await expectInSpace(page);
+    await goHome(page);
     await expect(page.locator('.space-scene')).toBeInViewport();
   });
 
@@ -81,8 +89,7 @@ test.describe('the bug: Back to space after hopping', () => {
     await expectLanded(page, 'projects');
     await hop(page, 'contact');
     await hop(page, 'experience');
-    await page.locator('.landing__back').click();
-    await expectInSpace(page);
+    await goHome(page);
     await expect(page).toHaveURL(/\/(\?.*)?$/);
   });
 });
@@ -112,8 +119,7 @@ test.describe('history rules', () => {
     const y = await page.evaluate(() => scrollY);
     expect(y).toBeGreaterThan(100);
     await flyFromSpace(page, 'about');
-    await page.locator('.landing__back').click();
-    await expectInSpace(page);
+    await goHome(page);
     expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(4);
   });
 
@@ -175,7 +181,8 @@ test.describe('the trip route', () => {
     await expect(flight(page)).toBeVisible();
     await expect(page.locator('.flight [role=status]')).toContainText('Mars');
     await expectLanded(page, 'experience');
-    expect(Date.now() - t0).toBeLessThan(3_000 + 1_500);
+    // boarding (1 s) + the 3 s flight, with room for a slow machine
+    expect(Date.now() - t0).toBeLessThan(1_000 + 3_000 + 1_500);
   });
 
   test('a click anywhere skips the flight', async ({ page }) => {
@@ -200,28 +207,6 @@ test.describe('the trip route', () => {
     );
   });
 
-  test('a planet already flown to in this visit fades instead of flying again', async ({
-    page,
-  }) => {
-    await ready(page);
-    await planet(page, 'mars').click({ force: true });
-    await expect(flight(page)).toHaveCount(1);
-    await page.keyboard.press('Space');
-    await expectLanded(page, 'experience');
-    await page.locator('.landing__back').click();
-    await expectInSpace(page);
-    // let the fade home finish: clicks during a view transition land on its overlay
-    await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
-    // the second trip to Mars: a quick fade, no flight
-    const t0 = Date.now();
-    await planet(page, 'mars').click({ force: true });
-    await expectLanded(page, 'experience');
-    expect(Date.now() - t0).toBeLessThan(1_500);
-    // a planet not yet visited still gets its flight
-    await page.locator('.landing__hops a', { hasText: 'Projects' }).click();
-    await expect(flight(page)).toHaveCount(1);
-  });
-
   test('reduced motion: no flight, a short fade', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await ready(page);
@@ -231,6 +216,90 @@ test.describe('the trip route', () => {
     expect(Date.now() - t0).toBeLessThan(1_500);
     await expect(flight(page)).toHaveCount(0);
   });
+});
+
+test.describe('where the ship is', () => {
+  test('the ship stays parked on the Moon until a planet is picked', async ({ page }) => {
+    await ready(page);
+    await page.waitForTimeout(2_500);
+    await expect(page.locator('.space-scene .craft')).toHaveAttribute('data-parked', 'true');
+    await expect(page.locator('#destination')).toHaveValue('moon');
+  });
+
+  test('boarding the ship comes before take-off', async ({ page }) => {
+    await ready(page);
+    await planet(page, 'mars').click({ force: true });
+    await expect(flight(page)).toHaveAttribute('data-stage', 'boarding');
+    await expect(flight(page)).toHaveAttribute('data-stage', 'flying', { timeout: 3_000 });
+  });
+
+  test('every trip to a planet plays the flight, however many times', async ({ page }) => {
+    await ready(page);
+    for (let i = 0; i < 3; i++) {
+      await page.waitForFunction(
+        () => !document.documentElement.matches(':active-view-transition'),
+      );
+      await planet(page, 'mars').click({ force: true });
+      await expect(flight(page)).toHaveCount(1);
+      await page.keyboard.press('Enter');
+      await expectLanded(page, 'experience');
+      await goHome(page);
+    }
+  });
+
+  test('a hop leaves from the planet you are on', async ({ page }) => {
+    await ready(page);
+    await flyFromSpace(page, 'experience');
+    await page.locator('.landing__hops').getByRole('link', { name: 'Projects' }).click();
+    await expect(page.locator('.flight__route')).toHaveText(/Mars\s*→\s*Saturn/);
+    await expect(page.locator('.flight [role=status]')).toContainText('from Mars');
+  });
+
+  test('after a deep link, the first trip leaves from that planet', async ({ page }) => {
+    await page.goto('/#saturn');
+    await expectLanded(page, 'projects');
+    await page.locator('.landing__hops').getByRole('link', { name: 'Contact' }).click();
+    await expect(page.locator('.flight__route')).toHaveText(/Saturn\s*→\s*Mercury/);
+  });
+
+  test('going home flies from the planet to the Moon, and parks there', async ({ page }) => {
+    await ready(page);
+    await flyFromSpace(page, 'contact');
+    await page.locator('.landing__back').click();
+    await expect(page.locator('.flight__route')).toHaveText(/Mercury\s*→\s*the Moon/);
+    await page.keyboard.press('Enter');
+    await expectInSpace(page);
+    await expect(page.locator('.space-scene .craft')).toHaveAttribute('data-parked', 'true');
+  });
+
+  test('the ship stands on every world it lands on', async ({ page }) => {
+    for (const s of Object.keys(SECTIONS) as Section[]) {
+      await page.goto(`/#${SECTIONS[s].planet}`);
+      await expectLanded(page, s);
+      await expect(page.locator('.landing .landing__ship')).toBeVisible();
+    }
+  });
+});
+
+test.describe('the cockpit', () => {
+  for (const [w, h] of [
+    [390, 844],
+    [812, 375],
+    [1280, 800],
+  ])
+    test(`its readout fits on its screen at ${w}×${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await ready(page, '/?ff=0.4');
+      await planet(page, 'saturn').click({ force: true });
+      await page.locator('.flight__surface').waitFor();
+      await page.waitForTimeout(300);
+      const fit = await page.locator('.flight__dash').evaluate((el) => ({
+        x: el.scrollWidth - el.clientWidth,
+        y: el.scrollHeight - el.clientHeight,
+      }));
+      expect(fit.x).toBeLessThanOrEqual(1);
+      expect(fit.y).toBeLessThanOrEqual(1);
+    });
 });
 
 test.describe('turning the phone', () => {
@@ -251,8 +320,7 @@ test.describe('turning the phone', () => {
     await page.setViewportSize({ width: 812, height: 375 });
     await page.waitForTimeout(400);
     await expectLanded(page, 'projects');
-    await page.locator('.landing__back').click();
-    await expectInSpace(page);
+    await goHome(page);
     await expect(page.locator('.space-scene')).toHaveAttribute('data-layout', 'short');
   });
 });
@@ -281,7 +349,10 @@ test.describe('keyboard only', () => {
       const behind = await page.evaluate(() => !!document.activeElement?.closest('#main'));
       expect(behind).toBe(false);
     }
+    // Escape flies home: the skip button takes focus, Enter lands on the Moon
     await page.keyboard.press('Escape');
+    await expect(page.locator('.flight__skip')).toBeFocused();
+    await page.keyboard.press('Enter');
     await expectInSpace(page);
     await expect(page.locator(".planet-btn[data-planet='mars']")).toBeFocused();
   });
@@ -295,6 +366,8 @@ test.describe('keyboard only', () => {
       found = await page.locator('.landing__back').evaluate((el) => el === document.activeElement);
     }
     expect(found).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(flight(page)).toBeVisible();
     await page.keyboard.press('Enter');
     await expectInSpace(page);
   });

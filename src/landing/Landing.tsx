@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { RacerSide } from '../components/SpaceScene/Racer';
 import { site } from '../content/site';
-import { useLanding } from './LandingProvider';
+import { homeMode, useLanding } from './LandingProvider';
 import { Place, type Stage } from './places';
 import { SECTION_IDS, type SectionId, WORLDS } from './worlds';
 import './Landing.css';
@@ -25,6 +26,28 @@ function layout({ w, h }: Box) {
   const ox = wide ? left / 2 : w * 0.72;
   const oy = wide ? Math.min(h * 0.9, top + os * 1.2) : top - 6;
   return { wide, sceneH, hy, top, left, cardW, os, ox, oy };
+}
+
+/** The ship's side view is this long and stands on pads this far below its origin. */
+const SHIP_LEN = 220;
+const SHIP_PADS = 34;
+
+/** Where the ship stands, parked where it landed, clear of the panel and the object. */
+function shipAt({ w, h }: Box, L: ReturnType<typeof layout>) {
+  if (!L.wide) {
+    // on the ground above the panel, across from the object
+    const k = (w * 0.42) / SHIP_LEN;
+    return { x: w * 0.3, y: L.hy + (L.top - L.hy) * 0.6, k };
+  }
+  if (L.top < L.hy) {
+    // a short screen: the panel starts in the sky, so the ship stands left of it, in front of
+    // the object, near the bottom
+    const k = Math.min(L.left * 0.6, h * 0.4) / SHIP_LEN;
+    return { x: L.left * 0.5, y: h - 12, k };
+  }
+  // on the strip of ground just behind the panel
+  const k = Math.min(L.cardW * 0.36, h * 0.3) / SHIP_LEN;
+  return { x: L.left + L.cardW * 0.72, y: L.top - 6, k };
 }
 
 export function Landing({ section, children }: { section: SectionId; children: ReactNode }) {
@@ -61,6 +84,7 @@ export function Landing({ section, children }: { section: SectionId; children: R
     const el = root.current;
     if (via !== 'flight' || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ground = el.querySelector<SVGGElement>('.pano__ground');
+    const drop = el.querySelector<SVGGElement>('.landing__ship-drop');
     const h = el.clientHeight;
     const t0 = performance.now();
     let raf = 0;
@@ -69,6 +93,8 @@ export function Landing({ section, children }: { section: SectionId; children: R
       // settle with a small bounce, like a landing
       const e = 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.04;
       ground?.setAttribute('transform', `translate(0 ${((1 - e) * h * 0.25).toFixed(1)})`);
+      // the ship comes down onto its pads as the ground comes up
+      drop?.setAttribute('transform', `translate(0 ${(-(1 - e) * 160).toFixed(1)})`);
       if (t < 1) raf = requestAnimationFrame(step);
     };
     step(t0);
@@ -89,7 +115,8 @@ export function Landing({ section, children }: { section: SectionId; children: R
         <ul className="landing__actions landing__hops">
           <li>
             <button type="button" className="landing__back mono-meta" onClick={backToSpace}>
-              <span aria-hidden="true">↑</span> Back to space
+              <span aria-hidden="true">↑</span>{' '}
+              {homeMode() === 'fly' ? 'Fly home to the Moon' : 'Back to the page'}
             </button>
           </li>
           {SECTION_IDS.filter((s) => s !== section).map((s) => (
@@ -132,11 +159,26 @@ export function Landing({ section, children }: { section: SectionId; children: R
 
   const L = layout(box);
   const st: Stage = { w: box.w, h: L.sceneH, hy: L.hy, ox: L.ox, oy: L.oy, os: L.os };
+  const S = shipAt(box, L);
   return (
     <div {...common}>
       <div className="landing__site" style={{ minHeight: box.h, paddingTop: L.top }}>
         <svg className="landing__scene" width={box.w} height={L.sceneH} aria-hidden="true">
-          <Place kind={world.kind} st={st} cable={cableFor(st, L, L.wide)} />
+          <Place
+            kind={world.kind}
+            st={st}
+            cable={cableFor(st, L, L.wide)}
+            ship={
+              <g
+                className="landing__ship"
+                transform={`translate(${f1(S.x)} ${f1(S.y - SHIP_PADS * S.k)}) scale(${S.k.toFixed(3)})`}
+              >
+                <g className="landing__ship-drop">
+                  <RacerSide />
+                </g>
+              </g>
+            }
+          />
         </svg>
         <div className="landing__card" style={{ marginLeft: L.left, width: L.cardW }}>
           {panel}
@@ -145,6 +187,8 @@ export function Landing({ section, children }: { section: SectionId; children: R
     </div>
   );
 }
+
+const f1 = (n: number) => n.toFixed(1);
 
 /** The dotted cable from the object to the panel's corner. */
 function cableFor(st: Stage, L: ReturnType<typeof layout>, wide: boolean) {

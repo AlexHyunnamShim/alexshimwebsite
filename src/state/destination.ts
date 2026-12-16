@@ -8,7 +8,7 @@ export interface DestinationState {
 
 /** Where the craft is flying (a planet, or home to the Moon); shared by the hero picker and the scene. */
 export const DestinationContext = createContext<DestinationState>({
-  dest: 'earth',
+  dest: 'moon',
   setDest: () => {},
 });
 

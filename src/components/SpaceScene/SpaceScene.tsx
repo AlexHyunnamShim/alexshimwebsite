@@ -122,8 +122,8 @@ function Scene() {
         aria-labelledby="scene-title"
       >
         <title id="scene-title">
-          Line drawing of a sports car turned spacecraft shuttling between a cratered moon and
-          Earth, which rises over the horizon.
+          Line drawing of a retro racing spacecraft parked on a cratered moon, ready to fly to
+          the planets, with Earth rising over the horizon.
         </title>
         <defs>
           <radialGradient id="thrust-glow">

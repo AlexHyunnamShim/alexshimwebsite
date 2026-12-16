@@ -1070,7 +1070,18 @@ function SkyItems({ kind, w, hy }: { kind: WorldKind; w: number; hy: number }) {
 }
 
 /** The whole place as SVG children, drawn for a stage of w × h pixels. */
-export function Place({ kind, st, cable }: { kind: WorldKind; st: Stage; cable?: string }) {
+export function Place({
+  kind,
+  st,
+  cable,
+  ship,
+}: {
+  kind: WorldKind;
+  st: Stage;
+  cable?: string;
+  /** The ship, parked on this ground, in front of the landscape and behind the object. */
+  ship?: ReactNode;
+}) {
   const p = PLACES[kind](st);
   return (
     <g className="place" data-kind={kind}>
@@ -1082,6 +1093,7 @@ export function Place({ kind, st, cable }: { kind: WorldKind; st: Stage; cable?:
         {p.far}
         {p.mid}
         {p.near}
+        {ship}
         {cable && (
           <path
             className="place__cable"

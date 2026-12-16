@@ -89,7 +89,10 @@ function paint(s: Spinner) {
 function tick(t: number) {
   const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
   last = t;
+  // while the ship is boarded the scene is zoomed through: hold still, so it isn't redrawn
+  const held = document.documentElement.hasAttribute('data-boarding');
   for (const [id, s] of spinners) {
+    if (held) break;
     if (grab?.id === id) continue; // the pointer is driving it
     const own = reduced ? 0 : s.base;
     if (own === 0 && Math.abs(s.extra) < 1e-3) continue;

@@ -23,10 +23,11 @@ const SECTIONS: [SectionId, ComponentType][] = [
 
 /** The page, with whichever section the visitor has landed on moved up onto its planet. */
 function Page() {
-  const { section, phase, flight, arrive } = useLanding();
-  // while flying or landed, the scene behind isn't drawn at all
-  const away = phase !== 'space';
-  const landed = phase === 'landed' ? section : null;
+  const { section, phase, flight, boarding, boarded, arrive } = useLanding();
+  // while flying or landed, the scene behind isn't drawn at all; while boarding, the place
+  // the ship is parked in (the Moon, or the world it landed on) stays until take-off
+  const away = phase !== 'space' && !(boarding && !section);
+  const landed = phase === 'landed' || (boarding && section) ? section : null;
   return (
     <>
       <main id="main">
@@ -36,7 +37,15 @@ function Page() {
         </div>
         {SECTIONS.map(([id, S]) => (id === landed ? null : <S key={id} />))}
       </main>
-      {flight && <Flight key={flight.id} plan={flight} onArrive={arrive} />}
+      {flight && (
+        <Flight
+          key={flight.id}
+          plan={flight}
+          board={boarding}
+          onBoarded={boarded}
+          onArrive={arrive}
+        />
+      )}
       {SECTIONS.map(([id, S]) =>
         id === landed ? (
           <Landing key="landing" section={id}>
@@ -49,7 +58,8 @@ function Page() {
 }
 
 export default function App() {
-  const [dest, setDest] = useState<Destination>('earth');
+  // the ship waits, parked on the Moon, until a destination is picked
+  const [dest, setDest] = useState<Destination>('moon');
   const destination = useMemo(() => ({ dest, setDest }), [dest]);
   return (
     <DestinationContext.Provider value={destination}>

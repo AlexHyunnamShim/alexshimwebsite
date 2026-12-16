@@ -73,17 +73,47 @@ const ORDER: PlanetId[] = [
 ];
 
 /** Worlds whose landing is on a moon: the planet slides aside and the moon comes up. */
-const LAND_ON: Partial<Record<PlanetId, BodyId>> = { saturn: 'enceladus' };
+const LAND_ON: Partial<Record<Origin, BodyId>> = { saturn: 'enceladus' };
+/** The big body beside the one you land on, swinging into view on the approach. */
+const BESIDE: Partial<Record<Origin, BodyId>> = { saturn: 'saturn', moon: 'earth' };
 
-export function passing(from: Origin, to: PlanetId): PlanetId[] {
+/** What hangs in the sky over the ground you take off from, and how big (of the short side). */
+export const SKY_FROM: Record<Origin, { id: BodyId; r: number } | null> = {
+  moon: { id: 'earth', r: 0.08 },
+  earth: { id: 'moon', r: 0.06 },
+  // Earth is an evening star from Gale crater: a small disc, so it still reads
+  mars: { id: 'earth', r: 0.025 },
+  // Saturn fills Enceladus's sky
+  saturn: { id: 'saturn', r: 0.2 },
+  mercury: null,
+  venus: null,
+  jupiter: null,
+  uranus: null,
+  neptune: null,
+};
+
+/** The body you touch down on. */
+export const landsOn = (to: Origin): BodyId => LAND_ON[to] ?? to;
+export const besideOf = (to: Origin): BodyId | undefined => BESIDE[to];
+
+/**
+ * PROTOTYPE SWITCH: how a planet-to-planet trip leaves the ground.
+ *   runway  roll down a runway, as from the Moon
+ *   vtol    lift straight up off the ground, which falls away beneath (no runway)
+ * The Moon always has its runway. ?depart=runway|vtol.
+ */
+export type Depart = 'runway' | 'vtol';
+
+export function passing(from: Origin, to: Origin): PlanetId[] {
   const a = ORDER.indexOf(from === 'moon' ? 'earth' : from);
-  const b = ORDER.indexOf(to);
+  const b = ORDER.indexOf(to === 'moon' ? 'earth' : to);
   const lo = Math.min(a, b);
   const hi = Math.max(a, b);
   const between = ORDER.slice(lo + 1, hi);
   if (b < a) between.reverse();
   // the Moon's own Earth is behind us at launch, not passed
-  return between.filter((p) => !(from === 'moon' && p === 'earth')).slice(-2);
+  // the Moon's own Earth is behind us at launch (or beside us on the way home), not passed
+  return between.filter((p) => !((from === 'moon' || to === 'moon') && p === 'earth')).slice(-2);
 }
 
 /* ---------- speed profile (units / second) ---------- */
@@ -111,7 +141,8 @@ function speedAt(u: number) {
 interface Model {
   T: number;
   from: Origin;
-  to: PlanetId;
+  to: Origin;
+  depart: Depart;
   /** camera distance travelled, sampled at u = i / N */
   camZ: Float64Array;
   far: { dx: number; dy: number; s: number; a: number }[];
@@ -128,7 +159,13 @@ const N = 600;
 const TUNNEL_DEPTH = 2400;
 const GROUND_DEPTH = 90;
 
-export function buildModel(from: Origin, to: PlanetId, seconds: number): Model {
+export function buildModel(
+  from: Origin,
+  to: Origin,
+  seconds: number,
+  departAs: Depart = 'runway',
+): Model {
+  const depart: Depart = from === 'moon' ? 'runway' : departAs;
   const camZ = new Float64Array(N + 1);
   for (let i = 1; i <= N; i++) camZ[i] = camZ[i - 1] + (speedAt((i - 0.5) / N) * seconds) / N;
   const at = (u: number) => camZ[Math.round(clamp01(u) * N)];
@@ -152,17 +189,26 @@ export function buildModel(from: Origin, to: PlanetId, seconds: number): Model {
 
   // the runway: centre dashes, edge lines, edge lights, then regolith and crater rims
   const ground: Model['ground'] = [];
-  for (let z = 0; z < GROUND_DEPTH; z += 0.35)
-    if (z % 3 < 1.6) ground.push({ x: 0, z, s: 1, a: 2 });
-  for (let z = 0; z < GROUND_DEPTH; z += 0.7) {
-    ground.push({ x: -3.2, z, s: 0, a: 1 }, { x: 3.2, z, s: 0, a: 1 });
+  if (depart === 'runway') {
+    for (let z = 0; z < GROUND_DEPTH; z += 0.35)
+      if (z % 3 < 1.6) ground.push({ x: 0, z, s: 1, a: 2 });
+    for (let z = 0; z < GROUND_DEPTH; z += 0.7) {
+      ground.push({ x: -3.2, z, s: 0, a: 1 }, { x: 3.2, z, s: 0, a: 1 });
+    }
+    for (let z = 0; z < GROUND_DEPTH; z += 4) {
+      ground.push({ x: -3.8, z, s: 2, a: 2 }, { x: 3.8, z, s: 2, a: 2 });
+    }
+  } else {
+    // the pad you lift off from: a ring of lights round the ship
+    for (let k = 0; k < 16; k++) {
+      const t = (k / 16) * Math.PI * 2;
+      ground.push({ x: Math.cos(t) * 3.4, z: 4.5 + Math.sin(t) * 3.4, s: 2, a: 2 });
+    }
   }
-  for (let z = 0; z < GROUND_DEPTH; z += 4) {
-    ground.push({ x: -3.8, z, s: 2, a: 2 }, { x: 3.8, z, s: 2, a: 2 });
-  }
-  // regolith: dense near the runway, thinning out to the sides
+  // regolith: dense near the runway, thinning out to the sides (open ground without one)
+  const gap = depart === 'runway' ? 4.6 : 0.8;
   for (let i = 0; i < 3200; i++) {
-    const x = Math.sign(rand() - 0.5) * (4.6 + Math.pow(rand(), 1.6) * 26);
+    const x = Math.sign(rand() - 0.5) * (gap + Math.pow(rand(), 1.6) * 26);
     // more of them near the craft, where the ground spreads across the screen
     const z = Math.pow(rand(), 1.8) * GROUND_DEPTH;
     ground.push({ x, z, s: rand() < 0.06 ? 1 : 0, a: rand() < 0.55 ? 0 : 1 });
@@ -210,9 +256,9 @@ export function buildModel(from: Origin, to: PlanetId, seconds: number): Model {
 
   // touchdown: one unit from the destination, its limb sits at 70% height and spans the screen
   const end = at(1);
-  const moon = LAND_ON[to];
-  const dest = { id: (moon ?? to) as BodyId, R: 0, y: 0, z: end + 1 };
-  const side = moon ? { id: to as BodyId, R: 260, x: -520, y: -260, z: at(0.92) + 300 } : undefined;
+  const by = BESIDE[to];
+  const dest = { id: landsOn(to), R: 0, y: 0, z: end + 1 };
+  const side = by ? { id: by, R: 260, x: -520, y: -260, z: at(0.92) + 300 } : undefined;
 
   // a far ridge on the home world's horizon
   const ridge: number[] = [];
@@ -223,7 +269,7 @@ export function buildModel(from: Origin, to: PlanetId, seconds: number): Model {
     ridge.push(i / 64, Math.max(0, v));
   }
 
-  return { T: seconds, from, to, camZ, far, tunnel, ground, passers, dest, side, ridge };
+  return { T: seconds, from, to, depart, camZ, far, tunnel, ground, passers, dest, side, ridge };
 }
 
 export function frameAt(m: Model, elapsed: number, w: number, h: number): Frame {
@@ -273,11 +319,17 @@ export function frameAt(m: Model, elapsed: number, w: number, h: number): Frame 
   const skyline: number[] = [];
   const bodies: Body[] = [];
   if (horizon < h + 60) {
-    const H = u < 0.2 ? 2.2 : 2.2 + Math.pow(seg(u, 0.2, 0.46) * 8, 2);
-    const home: BodyId = m.from === 'moon' ? 'earth' : 'moon';
-    bodies.push({ id: home, x: cx + 0.26 * w, y: horizon - 0.26 * h, r: 0.08 * minD, a: 1 });
+    // camera height: a runway rolls level, then climbs; vtol rises straight off the pad first
+    const rise = m.depart === 'vtol' ? 7 * ease.inOut(seg(u, 0.02, 0.2)) : 0;
+    const H = 2.2 + rise + (u < 0.2 ? 0 : Math.pow(seg(u, 0.2, 0.46) * 8, 2));
+    const sky = SKY_FROM[m.from];
+    if (sky)
+      bodies.push({ id: sky.id, x: cx + 0.26 * w, y: horizon - 0.26 * h, r: sky.r * minD, a: 1 });
+    // vtol: no roll along the ground before lift-off
+    const c20 = m.camZ[Math.round(0.2 * N)];
+    const gz = m.depart !== 'vtol' ? cz : u < 0.2 ? cz * 0.15 : cz - 0.85 * c20;
     for (const g of m.ground) {
-      const z = (((g.z - cz) % GROUND_DEPTH) + GROUND_DEPTH) % GROUND_DEPTH;
+      const z = (((g.z - gz) % GROUND_DEPTH) + GROUND_DEPTH) % GROUND_DEPTH;
       if (z < 0.6) continue;
       const near = 1 - z / GROUND_DEPTH;
       const s = Math.min(2, g.s + (near > 0.85 ? 1 : 0));

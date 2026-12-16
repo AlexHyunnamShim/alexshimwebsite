@@ -59,6 +59,27 @@ html.is-landed {
   fill: var(--fg-muted);
 }
 
+/* the ship, parked where it landed: engines off, nav lights still blinking */
+.landing__ship .craft-glow {
+  display: none;
+}
+.landing__ship .blink {
+  animation: landing-blink 2.4s steps(1) infinite;
+}
+@keyframes landing-blink {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0.15;
+  }
+}
+.landing__ship * {
+  vector-effect: non-scaling-stroke;
+}
+
 /* the panel: flat, opaque, so nothing in the drawing ever crosses its text */
 .landing__card {
   position: relative;
@@ -146,6 +167,13 @@ html.is-landed {
 ::view-transition-new(root) {
   animation-duration: var(--vt-ms, 300ms);
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* while the ship is boarded the place it stood in is zoomed through: everything in it holds
+   still, so the zoom only moves pixels already drawn */
+html[data-boarding] .hero-wrap *,
+html[data-boarding] .landing * {
+  animation-play-state: paused !important;
 }
 
 /* while away on a planet (or flying) the scene behind is skipped entirely */

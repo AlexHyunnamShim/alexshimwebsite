@@ -1,5 +1,7 @@
 /* The cockpit view of a trip. It covers the whole page, header included, while it plays. */
 .flight {
+  /* the cockpit's edge lighting; ?cockpit=teal tries the reference's colour */
+  --cockpit: var(--glow);
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -10,10 +12,16 @@
   touch-action: none;
   user-select: none;
 }
+.flight[data-tint='teal'] {
+  --cockpit: #6fd6cf;
+}
 .flight__view,
 .flight__cockpit {
   position: absolute;
   inset: 0;
+}
+.flight__cockpit {
+  transform-origin: 50% 45%;
 }
 .flight__surface {
   position: absolute;
@@ -51,7 +59,9 @@
   right: max(24px, 7%);
   min-height: 26px;
   padding: 0 10px;
-  background: none;
+  /* opaque, so whatever the ship is parked in never shows through it while boarding */
+  background: var(--bg);
+  border-radius: 13px;
   border: 0;
   color: var(--fg);
   cursor: pointer;
@@ -62,14 +72,10 @@
   outline-offset: -3px;
 }
 
-/* the dashboard's readout, between the two dials */
+/* the dashboard's readout, on the centre screen (placed by the cockpit's geometry) */
 .flight__dash {
   position: absolute;
-  left: 25%;
-  right: 25%;
-  bottom: 0;
-  height: clamp(64px, 17%, 150px);
-  padding: clamp(14px, 4.4%, 40px) 0 6px;
+  padding: 2px 6px;
   display: flex;
   flex-direction: column;
   justify-content: center;

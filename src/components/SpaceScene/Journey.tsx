@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useDestination } from '../../state/destination';
-import { NsxFront, NsxRear } from './NsxCraft';
+import { RacerFront, RacerRear } from './Racer';
 import { planetsFor } from './planetData';
 import { useSceneLayout } from './sceneLayout';
 import { DOTS } from './stipple';
@@ -59,6 +59,11 @@ export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }
       // clamp so a hidden tab resumes where it left off instead of jumping
       const dt = Math.max(0, Math.min(now - last, 100));
       last = now;
+      // while the ship is boarded the scene is zoomed through: hold still, so it isn't redrawn
+      if (document.documentElement.hasAttribute('data-boarding')) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       if (!reduced) trip.update(dt);
       const snap = reduced ? parkedSnapshot(planetRef.current) : trip.snapshot();
       const { x, y, s } = snap.pose;
@@ -69,6 +74,7 @@ export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }
         `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${snap.angle.toFixed(2)}) scale(${s.toFixed(4)})`,
       );
       craft?.setAttribute('opacity', snap.opacity.toFixed(3));
+      if (craft) craft.dataset.parked = String(!!snap.parked);
       // drop fine detail as the craft shrinks, so a far craft stays a crisp outline
       const nextLod = s < 0.32 ? 'far' : s < 0.7 ? 'mid' : 'near';
       if (craft && nextLod !== lod) {
@@ -145,7 +151,7 @@ export function Journey({ tipRef }: { tipRef: RefObject<HTMLDivElement | null> }
       />
       <g className="craft-bob">
         <g ref={craftRef} className="craft">
-          {view === 'rear' ? <NsxRear /> : <NsxFront />}
+          {view === 'rear' ? <RacerRear /> : <RacerFront />}
         </g>
       </g>
       <circle
