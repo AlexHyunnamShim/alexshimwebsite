@@ -3,3 +3,10 @@ dist
 *.local
 .vercel
 .DS_Store
+dist-ssr
+test-results
+playwright-report
+# flight recordings stay local (large); see docs/prototypes/*/README.md
+docs/**/*.webm
+# includes a CC BY-SA photo; regenerate with e2e/measure/reference-sheets.mjs
+docs/prototypes/planet-landings/v2/reference-earth.png

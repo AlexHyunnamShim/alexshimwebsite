@@ -1,0 +1,104 @@
+/* The cockpit view of a trip. It covers the whole page, header included, while it plays. */
+.flight {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.flight__view,
+.flight__cockpit {
+  position: absolute;
+  inset: 0;
+}
+.flight__surface {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+.flight__view .body-art *,
+.flight__surface .body-art * {
+  vector-effect: non-scaling-stroke;
+}
+.flight__templates {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* the band across the top of the windshield frame: route on the left, skip on the right */
+.flight__route,
+.flight__skip {
+  position: absolute;
+  top: 0;
+  height: max(26px, 5.5%);
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 11px;
+}
+.flight__route {
+  left: max(24px, 7%);
+  color: var(--fg-muted);
+}
+.flight__skip {
+  right: max(24px, 7%);
+  min-height: 26px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  color: var(--fg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.flight__skip:focus-visible {
+  outline: 1px dashed var(--fg);
+  outline-offset: -3px;
+}
+
+/* the dashboard's readout, between the two dials */
+.flight__dash {
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 0;
+  height: clamp(64px, 17%, 150px);
+  padding: clamp(14px, 4.4%, 40px) 0 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+.flight__dest {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(16px, 2.6vh, 24px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.flight__dest-sub {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--fg-muted);
+}
+.flight__read {
+  margin: 2px 0 0;
+  line-height: 1.25;
+  font-size: 10px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .flight__dest-sub {
+    display: none;
+  }
+}

@@ -4,7 +4,7 @@ import { Journey } from './Journey';
 import { TripTracker } from './TripTracker';
 import { Starfield } from './Starfield';
 import { Surface } from './Surface';
-import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { SceneLayout } from './planetData';
 import { SceneLayoutContext, TALL_BELOW_ASPECT } from './sceneLayout';
 import { setTripLayout } from './tripMath';
@@ -60,8 +60,29 @@ function textBottom(svg: SVGSVGElement) {
   return bottom;
 }
 
+/** False during the build-time render and hydration, true once running in the browser. */
+const useHydrated = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+
+/**
+ * PROTOTYPE SWITCH: whether the build-time HTML includes the scene's drawing (about 95% of
+ * the HTML) or the browser draws it after load. Measured faster without; VITE_SCENE_IN_HTML=1
+ * puts it back.
+ */
+const SCENE_IN_HTML = import.meta.env.VITE_SCENE_IN_HTML === '1';
+
 /** The hand-drawn, dotted line-art space landscape behind the hero. */
 export function SpaceScene() {
+  const hydrated = useHydrated();
+  if (!SCENE_IN_HTML && !hydrated) return null;
+  return <Scene />;
+}
+
+function Scene() {
   const tipRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState(() => viewFor(0, 0, 0));
@@ -96,7 +117,8 @@ export function SpaceScene() {
         }
         viewBox={view.viewBox}
         preserveAspectRatio="xMidYMax slice"
-        role="img"
+        // a group, not an image: it holds the planet buttons and the trip tracker
+        role="group"
         aria-labelledby="scene-title"
       >
         <title id="scene-title">

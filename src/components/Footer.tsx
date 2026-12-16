@@ -15,10 +15,11 @@ export function Footer() {
 
   return (
     <footer className="site-footer">
-      <p>
+      {/* the build renders this at build time; the browser's own clock may differ */}
+      <p suppressHydrationWarning>
         I&rsquo;ve been {site.firstName} for {days.toLocaleString('en-US')} days.
       </p>
-      <p>
+      <p suppressHydrationWarning>
         {site.city} &middot; {time} &middot; &copy; {now.getFullYear()}
       </p>
     </footer>

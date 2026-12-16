@@ -1,0 +1,159 @@
+/* standing on a planet: a layer over the page, below the site header */
+.landing {
+  position: fixed;
+  inset: var(--header-h) 0 0 0;
+  z-index: 15;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  background: var(--bg);
+}
+html.is-landed {
+  overflow: hidden;
+}
+
+/*
+ * One place: the view, and the section on a panel standing on that ground. Below the view
+ * the ground goes on (a dotted texture in the world's colour) behind the panel.
+ */
+.landing__site {
+  position: relative;
+  padding-bottom: var(--space-5);
+  --ground: var(--fg);
+}
+.landing[data-kind='gale'] .landing__site {
+  --ground: var(--tint-mars);
+}
+.landing[data-kind='enceladus'] .landing__site {
+  --ground: var(--tint-uranus);
+}
+.landing__site::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ground) 38%, transparent) 0.9px,
+    transparent 1.3px
+  );
+  background-size: 15px 13px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.landing__scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  background: var(--bg);
+}
+.landing__scene .body-art *,
+.landing__fo .body-art * {
+  vector-effect: non-scaling-stroke;
+}
+.pano__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  fill: var(--fg-muted);
+}
+
+/* the panel: flat, opaque, so nothing in the drawing ever crosses its text */
+.landing__card {
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  outline: 1px dotted var(--line-soft);
+  outline-offset: 4px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+/* the panel's head: what carries the section and where you are, then the way on */
+.landing__bar {
+  border-bottom: 1px dotted var(--rule);
+}
+.landing__device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  padding: var(--space-2) var(--space-4) 0;
+  color: var(--fg-muted);
+}
+.landing__lamp {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 6px var(--glow);
+}
+.landing__place {
+  color: var(--fg);
+}
+.landing__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-4);
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* the row scrolls sideways on narrow screens; its far edge fades to show there's more */
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.landing__actions li:last-child {
+  padding-right: 28px;
+}
+.landing__actions a,
+.landing__back {
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.landing__back {
+  color: var(--fg);
+}
+.landing__actions a:hover,
+.landing__back:hover {
+  color: var(--fg);
+}
+
+/* the section itself, at home on the panel */
+.landing__card .section {
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  border-top: 0;
+  background: none;
+}
+.landing__card .section__title {
+  font-size: clamp(32px, 3.4vw, 48px);
+}
+
+/* the cross-fade length is set per transition */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--vt-ms, 300ms);
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* while away on a planet (or flying) the scene behind is skipped entirely */
+.hero-wrap[data-away] {
+  content-visibility: hidden;
+}
+
+/* the heading takes focus on arrival so screen readers start there; it isn't a control */
+.landing .section__title:focus {
+  outline: none;
+}

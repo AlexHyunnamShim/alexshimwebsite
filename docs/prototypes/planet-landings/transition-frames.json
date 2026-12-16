@@ -1,0 +1,308 @@
+[
+  {
+    "style": "svg",
+    "phase": "descend",
+    "ms": 1683,
+    "rafFrames": 136,
+    "p50": 6.1,
+    "p95": 24.3,
+    "worst": 78.8,
+    "over33": 3,
+    "longAF": 2,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 244,
+      "STATE_PRESENTED_ALL": 131,
+      "STATE_DROPPED": 25,
+      "STATE_NO_UPDATE_DESIRED": 13
+    }
+  },
+  {
+    "style": "svg",
+    "phase": "ascend",
+    "ms": 1647,
+    "rafFrames": 99,
+    "p50": 18.1,
+    "p95": 24.3,
+    "worst": 66.6,
+    "over33": 2,
+    "longAF": 1,
+    "compositor": {
+      "STATE_NO_UPDATE_DESIRED": 1,
+      "STATE_DROPPED": 9,
+      "STATE_PRESENTED_ALL": 100,
+      "STATE_PRESENTED_PARTIAL": 262
+    }
+  },
+  {
+    "style": "vt",
+    "phase": "descend",
+    "ms": 875,
+    "rafFrames": 82,
+    "p50": 6.1,
+    "p95": 12.1,
+    "worst": 60.6,
+    "over33": 2,
+    "longAF": 3,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 54,
+      "STATE_PRESENTED_ALL": 85,
+      "STATE_DROPPED": 32,
+      "STATE_NO_UPDATE_DESIRED": 11
+    }
+  },
+  {
+    "style": "vt",
+    "phase": "ascend",
+    "ms": 755,
+    "rafFrames": 50,
+    "p50": 12.2,
+    "p95": 18.2,
+    "worst": 115.1,
+    "over33": 1,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_ALL": 54,
+      "STATE_DROPPED": 20,
+      "STATE_NO_UPDATE_DESIRED": 1,
+      "STATE_PRESENTED_PARTIAL": 104
+    }
+  },
+  {
+    "style": "hybrid",
+    "phase": "descend",
+    "ms": 1384,
+    "rafFrames": 112,
+    "p50": 6.2,
+    "p95": 24.2,
+    "worst": 157.6,
+    "over33": 3,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 166,
+      "STATE_PRESENTED_ALL": 118,
+      "STATE_DROPPED": 30,
+      "STATE_NO_UPDATE_DESIRED": 6
+    }
+  },
+  {
+    "style": "hybrid",
+    "phase": "ascend",
+    "ms": 1458,
+    "rafFrames": 73,
+    "p50": 18.1,
+    "p95": 24.3,
+    "worst": 151.6,
+    "over33": 2,
+    "longAF": 2,
+    "compositor": {
+      "STATE_PRESENTED_ALL": 40,
+      "STATE_DROPPED": 47,
+      "STATE_NO_UPDATE_DESIRED": 141,
+      "STATE_PRESENTED_PARTIAL": 90
+    }
+  },
+  {
+    "style": "svg",
+    "phase": "descend",
+    "ms": 1686,
+    "rafFrames": 142,
+    "p50": 6.1,
+    "p95": 24.4,
+    "worst": 78.7,
+    "over33": 3,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_ALL": 135,
+      "STATE_PRESENTED_PARTIAL": 245,
+      "STATE_DROPPED": 19,
+      "STATE_NO_UPDATE_DESIRED": 12
+    }
+  },
+  {
+    "style": "svg",
+    "phase": "ascend",
+    "ms": 1653,
+    "rafFrames": 89,
+    "p50": 12.2,
+    "p95": 36.3,
+    "worst": 60.5,
+    "over33": 5,
+    "longAF": 1,
+    "compositor": {
+      "STATE_NO_UPDATE_DESIRED": 1,
+      "STATE_DROPPED": 10,
+      "STATE_PRESENTED_ALL": 91,
+      "STATE_PRESENTED_PARTIAL": 263
+    }
+  },
+  {
+    "style": "vt",
+    "phase": "descend",
+    "ms": 794,
+    "rafFrames": 92,
+    "p50": 6.1,
+    "p95": 12.1,
+    "worst": 36.3,
+    "over33": 1,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 52,
+      "STATE_PRESENTED_ALL": 94,
+      "STATE_DROPPED": 22,
+      "STATE_NO_UPDATE_DESIRED": 2
+    }
+  },
+  {
+    "style": "vt",
+    "phase": "ascend",
+    "ms": 740,
+    "rafFrames": 49,
+    "p50": 12.1,
+    "p95": 18.3,
+    "worst": 109.1,
+    "over33": 1,
+    "longAF": 1,
+    "compositor": {
+      "STATE_NO_UPDATE_DESIRED": 1,
+      "STATE_DROPPED": 18,
+      "STATE_PRESENTED_ALL": 52,
+      "STATE_PRESENTED_PARTIAL": 103
+    }
+  },
+  {
+    "style": "hybrid",
+    "phase": "descend",
+    "ms": 1368,
+    "rafFrames": 118,
+    "p50": 6.1,
+    "p95": 18.5,
+    "worst": 139.4,
+    "over33": 3,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 165,
+      "STATE_PRESENTED_ALL": 120,
+      "STATE_DROPPED": 27,
+      "STATE_NO_UPDATE_DESIRED": 1
+    }
+  },
+  {
+    "style": "hybrid",
+    "phase": "ascend",
+    "ms": 1466,
+    "rafFrames": 77,
+    "p50": 18.1,
+    "p95": 24.2,
+    "worst": 151.5,
+    "over33": 2,
+    "longAF": 2,
+    "compositor": {
+      "STATE_PRESENTED_ALL": 43,
+      "STATE_DROPPED": 45,
+      "STATE_NO_UPDATE_DESIRED": 145,
+      "STATE_PRESENTED_PARTIAL": 90
+    }
+  },
+  {
+    "style": "svg",
+    "phase": "descend",
+    "ms": 1679,
+    "rafFrames": 147,
+    "p50": 6.1,
+    "p95": 24.3,
+    "worst": 66.7,
+    "over33": 2,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 251,
+      "STATE_PRESENTED_ALL": 141,
+      "STATE_DROPPED": 14,
+      "STATE_NO_UPDATE_DESIRED": 11
+    }
+  },
+  {
+    "style": "svg",
+    "phase": "ascend",
+    "ms": 1652,
+    "rafFrames": 90,
+    "p50": 18.1,
+    "p95": 36.3,
+    "worst": 60.6,
+    "over33": 6,
+    "longAF": 1,
+    "compositor": {
+      "STATE_NO_UPDATE_DESIRED": 1,
+      "STATE_DROPPED": 10,
+      "STATE_PRESENTED_ALL": 91,
+      "STATE_PRESENTED_PARTIAL": 263
+    }
+  },
+  {
+    "style": "vt",
+    "phase": "descend",
+    "ms": 812,
+    "rafFrames": 95,
+    "p50": 6.1,
+    "p95": 6.2,
+    "worst": 48.4,
+    "over33": 1,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 52,
+      "STATE_PRESENTED_ALL": 97,
+      "STATE_DROPPED": 24,
+      "STATE_NO_UPDATE_DESIRED": 1
+    }
+  },
+  {
+    "style": "vt",
+    "phase": "ascend",
+    "ms": 750,
+    "rafFrames": 48,
+    "p50": 12.1,
+    "p95": 18.2,
+    "worst": 115.1,
+    "over33": 1,
+    "longAF": 1,
+    "compositor": {
+      "STATE_NO_UPDATE_DESIRED": 1,
+      "STATE_DROPPED": 20,
+      "STATE_PRESENTED_ALL": 51,
+      "STATE_PRESENTED_PARTIAL": 103
+    }
+  },
+  {
+    "style": "hybrid",
+    "phase": "descend",
+    "ms": 1385,
+    "rafFrames": 115,
+    "p50": 6.1,
+    "p95": 18.3,
+    "worst": 145.4,
+    "over33": 3,
+    "longAF": 1,
+    "compositor": {
+      "STATE_PRESENTED_PARTIAL": 173,
+      "STATE_PRESENTED_ALL": 117,
+      "STATE_DROPPED": 28,
+      "STATE_NO_UPDATE_DESIRED": 3
+    }
+  },
+  {
+    "style": "hybrid",
+    "phase": "ascend",
+    "ms": 1453,
+    "rafFrames": 74,
+    "p50": 18.1,
+    "p95": 24.4,
+    "worst": 145.5,
+    "over33": 2,
+    "longAF": 2,
+    "compositor": {
+      "STATE_PRESENTED_ALL": 40,
+      "STATE_DROPPED": 44,
+      "STATE_NO_UPDATE_DESIRED": 144,
+      "STATE_PRESENTED_PARTIAL": 90
+    }
+  }
+]

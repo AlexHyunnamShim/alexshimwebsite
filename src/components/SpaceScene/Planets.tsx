@@ -1,9 +1,11 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from 'react';
 import { useDestination } from '../../state/destination';
 import { Earth } from './Earth';
-import { Spin } from './Spin';
+import { Spin, StillContext } from './Spin';
+import { useLanding } from '../../landing/LandingProvider';
+import { SECTION_FOR_PLANET, WORLDS } from '../../landing/worlds';
 import { dragPlanet, grabPlanet, releasePlanet, takeSwallowedClick } from './spinEngine';
-import { PLANETS_BY_ID, type Planet, planetsFor } from './planetData';
+import { PLANETS_BY_ID, type Planet, type PlanetId, planetsFor } from './planetData';
 import { useSceneLayout } from './sceneLayout';
 import { DOTS, type Pt, jitter, rng, smoothPath } from './stipple';
 
@@ -78,6 +80,63 @@ function Body({
 
 const { mercury, venus, mars, jupiter, saturn, uranus, neptune, earth } = PLANETS_BY_ID;
 
+/** Small craters scattered over a disc: a ring each, its rim shaded on the side away from the Sun. */
+function pocks(p: Planet, n: number, seed: number, min: number, max: number) {
+  const rand = rng(seed);
+  return Array.from({ length: n }, () => {
+    const a = rand() * Math.PI * 2;
+    const d = Math.sqrt(rand()) * p.r * 0.92;
+    return [p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, min + rand() * (max - min)] as const;
+  });
+}
+function Pocks({
+  list,
+  o = 0.75,
+}: {
+  list: readonly (readonly [number, number, number])[];
+  o?: number;
+}) {
+  return (
+    <g opacity={o}>
+      {list.map(([cx, cy, cr], i) => (
+        <g key={i}>
+          <circle cx={cx} cy={cy} r={cr} strokeWidth={0.7} />
+          <path
+            d={`M${f1(cx - cr)},${f1(cy)} A${f1(cr)},${f1(cr)} 0 0,0 ${f1(cx + cr)},${f1(cy)}`}
+            strokeWidth={0.8}
+            strokeDasharray={DOTS.dense}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Fine latitude-following grain, so a disc reads as a surface and not a flat fill. */
+function Grain({ p, rows, seed, o = 0.35 }: { p: Planet; rows: number; seed: number; o?: number }) {
+  const rand = rng(seed);
+  return (
+    <g opacity={o}>
+      {Array.from({ length: rows }, (_, i) => {
+        const v = -1 + (2 * (i + 0.5)) / rows;
+        const yy = p.y + v * p.r;
+        const half = Math.sqrt(1 - v * v) * p.r;
+        return (
+          <path
+            key={i}
+            d={`M${f1(p.x - half)},${f1(yy)} Q${f1(p.x)},${f1(yy + (rand() - 0.3) * 2)} ${f1(p.x + half)},${f1(yy)}`}
+            strokeWidth={0.6}
+            strokeDasharray={`0.1 ${f1(2.2 + rand() * 2)}`}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+const MERCURY_POCKS = pocks(mercury, 26, 77, 0.4, 1.1);
+const MARS_POCKS = pocks(mars, 18, 51, 0.5, 1.2);
+
 /* ---------- Mercury: small, grey, battered by craters ---------- */
 
 const MERCURY_CRATERS = (() => {
@@ -109,6 +168,18 @@ function Mercury() {
               />
             </g>
           ))}
+          <Pocks list={MERCURY_POCKS} />
+          {/* the Caloris basin: rings within rings, near the terminator */}
+          <circle cx={x - 7} cy={y + 4} r={6.5} strokeWidth={0.8} strokeDasharray={DOTS.medium} />
+          <circle cx={x - 7} cy={y + 4} r={4.2} strokeWidth={0.7} strokeDasharray={DOTS.dense} />
+          {/* a lobate scarp, like Enterprise Rupes: a long cliff with its shadow on one side */}
+          <path d={`M${x + 2},${y + 13} q5,-6 4,-12 q-1,-5 3,-9`} strokeWidth={1.1} />
+          <path
+            d={`M${x + 3.4},${y + 13} q5,-6 4,-12 q-1,-5 3,-9`}
+            strokeWidth={1}
+            strokeDasharray={DOTS.dense}
+            opacity={0.7}
+          />
           {/* a young rayed crater */}
           <circle cx={ray[0]} cy={ray[1]} r={1.8} strokeWidth={1} />
           {Array.from({ length: 8 }, (_, i) => {
@@ -140,6 +211,10 @@ function Venus() {
     'M-15,-15 C-4,-15 8,-10 15,-12',
     'M-13,15 C-2,13 8,16 13,14',
     'M-8,-19 C-1,-19 5,-17 9,-18',
+    'M-21,-4 C-9,-7 5,-2 21,-5',
+    'M-21,4 C-7,2 7,6 21,4',
+    'M-18,12 C-6,10 6,13 17,10',
+    'M-17,-12 C-5,-14 7,-8 17,-9',
   ];
   return (
     <Body
@@ -151,12 +226,25 @@ function Venus() {
           key={i}
           d={d}
           transform={`translate(${x} ${y})`}
-          strokeWidth={i % 2 ? 1 : 1.3}
-          strokeDasharray={i % 2 ? undefined : DOTS.dense}
-          opacity={0.85}
+          strokeWidth={i >= 6 ? 0.7 : i % 2 ? 1 : 1.3}
+          strokeDasharray={i >= 6 ? DOTS.sparse : i % 2 ? undefined : DOTS.dense}
+          opacity={i >= 6 ? 0.6 : 0.85}
         />
       ))}
-    />
+    >
+      {/* the cold polar collars, cloudier and brighter */}
+      <path
+        d={`M${x - 14},${y - 17} Q${x},${y - 24} ${x + 14},${y - 17}`}
+        strokeWidth={1}
+        strokeDasharray={DOTS.medium}
+      />
+      <path
+        d={`M${x - 14},${y + 17} Q${x},${y + 24} ${x + 14},${y + 17}`}
+        strokeWidth={1}
+        strokeDasharray={DOTS.medium}
+      />
+      <Grain p={venus} rows={9} seed={5} o={0.3} />
+    </Body>
   );
 }
 
@@ -217,6 +305,26 @@ function Mars() {
             />
             <circle cx={x - 15} cy={y - 9} r={3.4} strokeWidth={1} />
             <circle cx={x - 15} cy={y - 9} r={1.5} strokeWidth={0.9} />
+            {/* the three Tharsis volcanoes in a row */}
+            {[
+              [-20, -2],
+              [-17, 1.5],
+              [-14, 5],
+            ].map(([dx, dy]) => (
+              <circle key={dx} cx={x + dx} cy={y + dy - 6} r={1.4} strokeWidth={0.8} />
+            ))}
+            {/* Hellas, the great southern impact basin, pale with dust */}
+            <ellipse
+              cx={x + 10}
+              cy={y + 14}
+              rx={5.5}
+              ry={4}
+              fill="var(--fg)"
+              fillOpacity={0.12}
+              strokeWidth={0.9}
+              strokeDasharray={DOTS.dense}
+            />
+            <Pocks list={MARS_POCKS} o={0.6} />
           </>
         }
       >
@@ -227,6 +335,14 @@ function Mars() {
           fillOpacity={0.8}
           strokeWidth={1}
         />
+        {/* the smaller south polar cap */}
+        <path
+          d={`M${x - 6},${y + r - 3} Q${x},${y + r + 1} ${x + 6},${y + r - 3}`}
+          fill="var(--fg)"
+          fillOpacity={0.5}
+          strokeWidth={0.9}
+        />
+        <Grain p={mars} rows={11} seed={8} o={0.28} />
       </Body>
       {/* Phobos and Deimos */}
       <ellipse
@@ -287,6 +403,39 @@ function Jupiter() {
           opacity={0.8}
         />
       ))}
+      {/* white ovals in the southern belts, and a brown barge in the north */}
+      {[
+        [-0.5, 0.52, 3.2, 1.8],
+        [-0.15, 0.53, 2.6, 1.5],
+        [0.55, 0.62, 2.4, 1.4],
+        [-0.62, 0.73, 2, 1.2],
+      ].map(([u, v, rx, ry], i) => (
+        <ellipse
+          key={i}
+          cx={x + u * r}
+          cy={y + v * r}
+          rx={rx}
+          ry={ry}
+          fill="var(--fg)"
+          fillOpacity={0.35}
+          strokeWidth={0.8}
+        />
+      ))}
+      <ellipse
+        cx={x - 0.3 * r}
+        cy={y - 0.25 * r}
+        rx={4}
+        ry={1.4}
+        fill="var(--tint-jupiter-belt)"
+        fillOpacity={0.8}
+        strokeWidth={0.8}
+      />
+      {/* turbulent wake behind the Red Spot */}
+      <path
+        d={`M${f1(x + r * 0.3 - 18)},${f1(y + r * 0.27 - 2)} q-6,-3 -12,1 q-5,3 -10,0`}
+        strokeWidth={0.8}
+        strokeDasharray={DOTS.dense}
+      />
       {/* the Great Red Spot, sitting in its hollow */}
       <ellipse cx={spot.cx} cy={spot.cy} rx={15} ry={9.5} fill="var(--bg)" stroke="none" />
       <ellipse
@@ -331,6 +480,7 @@ function Jupiter() {
     <g>
       <Body p={jupiter} tint="var(--tint-jupiter)" tintOpacity={0.3} surface={turning}>
         {bands}
+        <Grain p={jupiter} rows={22} seed={4} o={0.3} />
       </Body>
       {/* Io, Europa, Ganymede and Callisto, lined up along the orbital plane */}
       {[
@@ -444,11 +594,20 @@ function Saturn() {
                 strokeDasharray={DOTS.dense}
               />
               <path d={`M${x + 12},${y - 6} q3,-1.2 6,0`} strokeWidth={0.9} opacity={0.8} />
+              <path d={`M${x - 14},${y + 8} q4,-1.4 8,0`} strokeWidth={0.8} opacity={0.7} />
+              <path d={`M${x + 4},${y + 19} q4,1.2 8,0`} strokeWidth={0.8} opacity={0.7} />
               <path d={`M${x - 22},${y + 2} q3,1.2 6,0`} strokeWidth={0.9} opacity={0.8} />
             </>
           }
         >
           <path d={`M${x - r},${y - 10} Q${x},${y - 7} ${x + r},${y - 10}`} strokeWidth={1} />
+          {/* the hexagon around the north pole */}
+          <path
+            d={`M${x - 7},${y - r + 5} l4,-3 h7 l4,3 l-4,3 h-7 Z`}
+            strokeWidth={0.9}
+            strokeDasharray={DOTS.dense}
+          />
+          <Grain p={saturn} rows={14} seed={12} o={0.3} />
           <path
             d={`M${x - r},${y - 3} Q${x},${y} ${x + r},${y - 3}`}
             strokeWidth={1.2}
@@ -601,6 +760,7 @@ function Neptune() {
             opacity={0.8}
           />
         ))}
+        <Grain p={neptune} rows={9} seed={3} o={0.3} />
       </Body>
       <circle cx={x - r - 13} cy={y - 10} r={2.8} fill="var(--bg)" {...LINE} strokeWidth={1} />
     </g>
@@ -621,6 +781,12 @@ const DRAWINGS: { p: Planet; art: ReactNode; ring: number }[] = [
 /** A planet you can click, tap or press Enter on to send the craft there. */
 function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children: ReactNode }) {
   const { dest, setDest } = useDestination();
+  const landing = useLanding();
+  const section = SECTION_FOR_PLANET[p.id];
+  const go = () => {
+    if (section) return landing.visit(section);
+    setDest(p.id);
+  };
   const selected = dest === p.id;
   // where the planet sits in this layout; its drawing is moved and scaled there
   const at = planetsFor(useSceneLayout())[p.id];
@@ -646,7 +812,7 @@ function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      setDest(p.id);
+      go();
     }
   };
   const labelY =
@@ -658,10 +824,11 @@ function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children
       data-dragging={dragging || undefined}
       role="button"
       tabIndex={0}
-      aria-label={`Fly to ${p.name}`}
+      data-planet={p.id}
+      aria-label={section ? `${p.name} · ${WORLDS[section].title}, land here` : `Fly to ${p.name}`}
       aria-pressed={selected}
       onClick={() => {
-        if (!takeSwallowedClick(p.id)) setDest(p.id);
+        if (!takeSwallowedClick(p.id)) go();
       }}
       onKeyDown={onKey}
       onPointerDown={onPointerDown}
@@ -680,9 +847,16 @@ function PlanetButton({ p, ring, children }: { p: Planet; ring: number; children
         r={at.r + Math.max(ring * at.k, moved ? 16 : 12)}
       />
       <text className="planet-label" x={at.x} y={labelY} textAnchor="middle">
-        {p.name}
+        {section ? `${p.name} · ${WORLDS[section].title}` : p.name}
       </text>
     </g>
+  );
+}
+
+/** A planet's drawing, held still, for showing it again elsewhere (a landing's sky). */
+export function PlanetArt({ id }: { id: PlanetId }) {
+  return (
+    <StillContext.Provider value>{DRAWINGS.find((d) => d.p.id === id)!.art}</StillContext.Provider>
   );
 }
 
