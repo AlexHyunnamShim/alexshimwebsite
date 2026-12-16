@@ -1,6 +1,6 @@
 /* The cockpit view of a trip. It covers the whole page, header included, while it plays. */
 .flight {
-  /* the cockpit's edge lighting; ?cockpit=teal tries the reference's colour */
+  /* the cockpit's edge lighting */
   --cockpit: var(--glow);
   position: fixed;
   inset: 0;
@@ -11,9 +11,6 @@
   cursor: pointer;
   touch-action: none;
   user-select: none;
-}
-.flight[data-tint='teal'] {
-  --cockpit: #6fd6cf;
 }
 .flight__view,
 .flight__cockpit {

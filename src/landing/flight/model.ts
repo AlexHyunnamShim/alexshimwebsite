@@ -97,10 +97,9 @@ export const landsOn = (to: Origin): BodyId => LAND_ON[to] ?? to;
 export const besideOf = (to: Origin): BodyId | undefined => BESIDE[to];
 
 /**
- * PROTOTYPE SWITCH: how a planet-to-planet trip leaves the ground.
- *   runway  roll down a runway, as from the Moon
- *   vtol    lift straight up off the ground, which falls away beneath (no runway)
- * The Moon always has its runway. ?depart=runway|vtol.
+ * How a trip leaves the ground:
+ *   runway  roll down a runway (always from the Moon)
+ *   vtol    lift straight up off the ground, which falls away beneath (from a planet)
  */
 export type Depart = 'runway' | 'vtol';
 

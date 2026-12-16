@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RacerSide } from '../components/SpaceScene/Racer';
 import { site } from '../content/site';
-import { homeMode, useLanding } from './LandingProvider';
+import { useLanding } from './LandingProvider';
 import { Place, type Stage } from './places';
 import { SECTION_IDS, type SectionId, WORLDS } from './worlds';
 import './Landing.css';
@@ -116,7 +116,7 @@ export function Landing({ section, children }: { section: SectionId; children: R
           <li>
             <button type="button" className="landing__back mono-meta" onClick={backToSpace}>
               <span aria-hidden="true">↑</span>{' '}
-              {homeMode() === 'fly' ? 'Fly home to the Moon' : 'Back to the page'}
+              Fly home to the Moon
             </button>
           </li>
           {SECTION_IDS.filter((s) => s !== section).map((s) => (

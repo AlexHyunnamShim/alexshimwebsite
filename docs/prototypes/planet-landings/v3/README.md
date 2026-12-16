@@ -1,8 +1,11 @@
 # Planet landings v3: board the ship, land it, leave from where you are
 
-Status: **prototype, not committed until Alex picks.** Defaults are set to the options the
-experiments below recommend; the prototype switches (`?board=`, `?bd=`, `?depart=`,
-`?cockpit=`, `?home=`) let each be tried against the others.
+Status: **picked and built.** Alex kept every default: the dolly, 1.0 s of boarding, lifting
+straight up from planets, the `01` livery, the site palette in the cockpit, *Fly home to the
+Moon*, and the full trip every time. The prototype switches (`?board=`, `?depart=`, `?dz=`,
+`?cockpit=`, `?home=`) were then removed; the experiments below ran on commit `8bf5f53`, which
+still has them, and the scripts that use them (`board-perf.mjs`, `record-board.mjs`,
+`takeoff-strip.mjs`, `cockpit-sheet.mjs`) only reproduce there.
 
 ## What changed
 
@@ -121,7 +124,7 @@ held sideways. The panel is opaque, so the ship never crosses its text.
 ## The cockpit's colour
 
 `cockpit-colours.png`: the site's warm off-white edge light (default) beside the reference's teal
-(`?cockpit=teal`), at 1280×800 and 390×844.
+(the prototype's `?cockpit=teal`), at 1280×800 and 390×844. Alex kept the off-white.
 
 ## Proof
 
@@ -178,13 +181,12 @@ started?* Note whether they say a place ("on Mars", "beside the ship") or a page
 Experience"), and whether they find *Fly home* without help. If two of three can't say how to get
 back, the home action needs to be plainer.
 
-## Alex's choices (no experiment settles these)
+## Alex's choices
 
-1. **The ship's livery**: its number (placeholder `01`), its colours (now a red wash, blue pod
-   bands, a white front wing with red stripes), and whether it carries any flag.
-2. **The cockpit's colour**: the site's warm off-white edge light (default), or the reference's
-   teal (`?cockpit=teal`). See `cockpit-colours.png`.
-3. **What "home" does from a landing**: *Fly home to the Moon*, a trip like any other (default),
-   or *Back to the page*, a plain fade with the ship left where it landed (`?home=leave`).
-4. **Repeat trips**: always the full trip (as asked, and the default), or a shorter one on a
-   second visit. There is no switch for a shorter repeat; it would be built if picked.
+Picked: keep the defaults.
+
+1. **The ship's livery**: number `01`, a red wash, blue pod bands, a white front wing with red
+   stripes, no flag.
+2. **The cockpit's colour**: the site's warm off-white edge light (the teal is gone).
+3. **What "home" does from a landing**: *Fly home to the Moon*, a trip like any other.
+4. **Repeat trips**: always the full trip.

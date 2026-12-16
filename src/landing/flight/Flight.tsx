@@ -8,7 +8,6 @@ import { SECTION_FOR_PLANET, WORLDS } from '../worlds';
 import {
   BEATS,
   type BodyId,
-  type Depart,
   SKY_FROM,
   besideOf,
   buildModel,
@@ -28,18 +27,12 @@ export const flightSeconds = () => Math.min(8, Math.max(1.5, Number(param('fl', 
 const boardSeconds = () => Math.min(2, Math.max(0.3, Number(param('bd', '1')) || 1));
 
 /**
- * PROTOTYPE SWITCH: how you get into the ship. ?board=dolly|iris|cut
+ * How you get into the ship:
  *   dolly  the camera pushes in on the parked ship and through its canopy
- *   iris   a circle closes on the ship, then opens from inside the cockpit
- *   cut    straight to the cockpit; only the canopy closing and the lights coming on
+ *   cut    when the ship isn't on screen: straight to the cockpit, the canopy closing and the
+ *          lights coming on
  */
-type Board = 'dolly' | 'iris' | 'cut';
-const boardMode = (): Board => {
-  const b = param('board', 'dolly');
-  return b === 'iris' || b === 'cut' ? b : 'dolly';
-};
-/** ?depart=runway|vtol: how a planet-to-planet trip leaves the ground (the Moon has a runway). */
-const departMode = (): Depart => (param('depart', 'vtol') === 'runway' ? 'runway' : 'vtol');
+type Board = 'dolly' | 'cut';
 
 const nameOf = (id: PlanetId | 'moon') => (id === 'moon' ? 'the Moon' : PLANETS_BY_ID[id].name);
 
@@ -48,8 +41,8 @@ const seg = (u: number, a: number, b: number) => clamp01((u - a) / (b - a));
 const inOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const out3 = (t: number) => 1 - Math.pow(1 - t, 3);
 
-/** How far the dolly zooms into the parked ship before the cockpit takes over. ?dz=<n> */
-const ZOOM = Math.min(16, Math.max(2, Number(param('dz', '12')) || 12));
+/** How far the dolly zooms into the parked ship before the cockpit takes over. */
+const ZOOM = 12;
 
 /** The share of boarding spent getting in; the rest is the canopy closing and power coming on. */
 const APPROACH = 0.75;
@@ -102,11 +95,7 @@ export function Flight({
 }) {
   const seconds = flightSeconds();
   const kind = 'canvas';
-  const tint = param('cockpit', '') === 'teal' ? 'teal' : undefined;
-  const model = useMemo(
-    () => buildModel(plan.from, plan.to, seconds, departMode()),
-    [plan, seconds],
-  );
+  const model = useMemo(() => buildModel(plan.from, plan.to, seconds, 'vtol'), [plan, seconds]);
   const ids = useMemo(() => {
     const sky = SKY_FROM[plan.from];
     const set = new Set<BodyId>([...passing(plan.from, plan.to), landsOn(plan.to)]);
@@ -175,11 +164,10 @@ export function Flight({
     const boarding = board && !param('ff', '');
     el.dataset.stage = boarding ? 'boarding' : 'flying';
     if (!boarding) return;
-    const mode = boardMode();
-    const ship = mode === 'cut' ? null : findShip();
+    const ship = findShip();
     parked.current = ship;
     document.documentElement.setAttribute('data-boarding', '');
-    el.dataset.board = ship ? mode : 'cut';
+    el.dataset.board = ship ? 'dolly' : 'cut';
     if (ship) {
       ship.place.style.willChange = 'transform, opacity';
       ship.place.style.transformOrigin = `${ship.x.toFixed(1)}px ${ship.y.toFixed(1)}px`;
@@ -247,26 +235,6 @@ export function Flight({
         if (cp) {
           cp.style.opacity = String(seg(p, 0.3, 0.8));
           cp.style.transform = `scale(${(1 + 1.2 * (1 - out3(seg(p, 0.3, 1)))).toFixed(3)})`;
-        }
-      } else if (how === 'iris' && ship) {
-        // close on the ship, then open from the middle of the cockpit
-        const { w, h } = live.current;
-        const far = Math.hypot(w, h);
-        const shut = inOut(seg(a, 0, 0.55));
-        const open = inOut(seg(a, 0.55, 1));
-        for (const t of el.querySelectorAll<HTMLElement>('.flight__dash, .flight__route'))
-          t.style.opacity = open === 0 ? '0' : '';
-        if (open === 0) {
-          el.style.background = 'transparent';
-          view.style.opacity = '0';
-          if (cp) cp.style.opacity = '0';
-          ship.place.style.clipPath = `circle(${((1 - shut) * far).toFixed(1)}px at ${ship.x.toFixed(1)}px ${ship.y.toFixed(1)}px)`;
-        } else {
-          ship.place.style.opacity = '0';
-          el.style.background = '';
-          el.style.clipPath = `circle(${(open * far * 0.6).toFixed(1)}px at 50% 50%)`;
-          view.style.opacity = '1';
-          if (cp) cp.style.opacity = '1';
         }
       }
     };
@@ -375,7 +343,6 @@ export function Flight({
       ref={root}
       className="flight"
       data-renderer={kind}
-      data-tint={tint}
       role="dialog"
       aria-modal="true"
       aria-label={`Flying to ${nameOf(plan.to)}`}

@@ -34,17 +34,6 @@ import { SECTION_FOR_PLANET, type SectionId, WORLDS, sectionFromHash } from './w
  *   a header link while landed                    the plain route: leave the landing, scroll
  */
 
-/**
- * PROTOTYPE SWITCH (Alex's call): what the landing's "home" button does.
- *   fly    a trip back to the Moon, like any other (default)
- *   leave  a plain fade back to the page, the ship staying where it landed
- * ?home=leave tries the other one.
- */
-export const homeMode = (): 'fly' | 'leave' =>
-  typeof location !== 'undefined' && new URLSearchParams(location.search).get('home') === 'leave'
-    ? 'leave'
-    : 'fly';
-
 export type Phase = 'space' | 'flying' | 'landed';
 
 export interface FlightPlan {
@@ -216,7 +205,7 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   const backToSpace = () => {
     const { phase: now, section: here, reduced: still } = live.current;
     if (now === 'flying') return;
-    if (now === 'landed' && here && !still && homeMode() === 'fly') {
+    if (now === 'landed' && here && !still) {
       homeward.current = true;
       target.current = null;
       setBoarding(true);
