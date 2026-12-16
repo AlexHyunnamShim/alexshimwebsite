@@ -474,9 +474,18 @@ export function RacerTop() {
         {...STROKE}
         strokeWidth={1.1}
       />
-      <path d="M18,-12 L82,-74 L94,-70 L44,0 L94,70 L82,74 L18,12 Z" fill="var(--fg)" fillOpacity={0.1} />
+      <path
+        d="M18,-12 L82,-74 L94,-70 L44,0 L94,70 L82,74 L18,12 Z"
+        fill="var(--fg)"
+        fillOpacity={0.1}
+      />
       {/* rear wing */}
-      <path d="M-110,-66 L-96,-66 L-96,66 L-110,66 Z" fill="var(--bg)" {...STROKE} strokeWidth={1.2} />
+      <path
+        d="M-110,-66 L-96,-66 L-96,66 L-110,66 Z"
+        fill="var(--bg)"
+        {...STROKE}
+        strokeWidth={1.2}
+      />
       <path d="M-110,-66 L-96,-66 L-96,66 L-110,66 Z" {...HULL} />
       {/* pods */}
       {[-1, 1].map((s) => (
@@ -494,7 +503,11 @@ export function RacerTop() {
             strokeWidth={2.4}
             opacity={0.75}
           />
-          <path d={`M-30,${s * 20} L-30,${s * 34} M-6,${s * 18} L-6,${s * 34}`} {...NONE} strokeWidth={1.2} />
+          <path
+            d={`M-30,${s * 20} L-30,${s * 34} M-6,${s * 18} L-6,${s * 34}`}
+            {...NONE}
+            strokeWidth={1.2}
+          />
         </g>
       ))}
       <path d={hull} fill="var(--bg)" {...STROKE} strokeWidth={1.4} />

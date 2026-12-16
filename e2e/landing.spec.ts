@@ -10,11 +10,12 @@ import { type Page, expect, test } from '@playwright/test';
 const SECTIONS = {
   about: { planet: 'earth', heading: 'About' },
   experience: { planet: 'mars', heading: 'Experience' },
+  resume: { planet: 'venus', heading: 'Résumé' },
   projects: { planet: 'saturn', heading: 'Projects' },
   contact: { planet: 'mercury', heading: 'Contact' },
 } as const;
 type Section = keyof typeof SECTIONS;
-const PLANET_HASH = /#(earth|mars|saturn|mercury)$/;
+const PLANET_HASH = /#(earth|mars|venus|saturn|mercury)$/;
 
 const planet = (page: Page, id: string) =>
   page.locator(`.planet-btn[data-planet='${id}'] .planet-hit`);
@@ -162,14 +163,14 @@ test.describe('the plain route', () => {
     await expect(page.locator('#experience')).toHaveCount(1);
   });
 
-  test('the résumé downloads from the header and from every landing', async ({ page }) => {
+  test("the header's Résumé goes to the résumé, not a download", async ({ page }) => {
     await ready(page);
-    await expect(page.locator('.site-header a[download]')).toHaveAttribute('href', /\.pdf$/);
-    for (const s of Object.keys(SECTIONS) as Section[]) {
-      await page.goto(`/#${SECTIONS[s].planet}`);
-      await expectLanded(page, s);
-      await expect(page.locator('.landing__hops a[download]')).toHaveAttribute('href', /\.pdf$/);
-    }
+    const link = page.locator('.site-header').getByRole('link', { name: 'Résumé' });
+    await expect(link).not.toHaveAttribute('download');
+    await link.click();
+    await expect(page).toHaveURL(/#resume$/);
+    await expect(page.locator('#resume-title')).toBeInViewport();
+    await expect(page.locator('canvas.resume__page').first()).toBeVisible({ timeout: 10_000 });
   });
 });
 
@@ -307,45 +308,39 @@ test.describe('the résumé', () => {
     [1280, 800],
     [390, 844],
   ])
-    test(`reads in place on Mars, nothing downloaded, at ${w}×${h}`, async ({ page }) => {
+    test(`lives on Venus and reads in place, nothing downloaded, at ${w}×${h}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: w, height: h });
       const downloads: string[] = [];
       page.on('download', (d) => downloads.push(d.suggestedFilename()));
-      await page.goto('/#mars');
-      await expectLanded(page, 'experience');
-      await page.getByRole('button', { name: 'View résumé' }).click();
-      const viewer = page.getByRole('dialog', { name: /Résumé/ });
-      await expect(viewer).toBeVisible();
-      await expect(viewer.getByRole('button', { name: /Close/ })).toBeFocused();
-      // its pages are drawn, and their text is there for screen readers
-      await expect(viewer.locator('canvas.resume-viewer__page').first()).toBeVisible({
-        timeout: 10_000,
-      });
-      await expect(viewer).toContainText('Alex Shim');
-      const page1 = await viewer.locator('canvas').first().boundingBox();
-      expect(page1!.width).toBeGreaterThan(w > 600 ? 600 : 330);
-      // the bar's controls stay on one line
-      const bar = await viewer.locator('.resume-viewer__bar').boundingBox();
-      expect(bar!.height).toBeLessThan(70);
-      expect(await new AxeBuilder({ page }).include('.resume-viewer').analyze()).toHaveProperty(
-        'violations',
-        [],
-      );
-      // Escape closes the viewer, not the landing
-      await page.keyboard.press('Escape');
-      await expect(viewer).toBeHidden();
-      await expect(page).toHaveURL(/#mars$/);
-      await expect(landing(page)).toBeVisible();
-      await expect(page.getByRole('button', { name: 'View résumé' })).toBeFocused();
+      await ready(page);
+      await flyFromSpace(page, 'resume');
+      await expect(page.locator('.landing__place')).toContainText('Venus');
+      const first = page.locator('.landing canvas.resume__page').first();
+      await expect(first).toBeVisible({ timeout: 10_000 });
+      // the page fills the panel's column, and its text is there for screen readers
+      const box = await first.boundingBox();
+      expect(box!.width).toBeGreaterThan(w > 600 ? 500 : 280);
+      await expect(page.locator('#resume')).toContainText('Alex Shim');
+      await expect(page.locator('#resume a[download]')).toHaveAttribute('href', /\.pdf$/);
       expect(downloads).toEqual([]);
     });
 
-  test('also reads in place on the plain page', async ({ page }) => {
-    await page.goto('/#experience');
-    await page.getByRole('button', { name: 'View résumé' }).click();
-    await expect(page.locator('canvas.resume-viewer__page').first()).toBeVisible({
-      timeout: 10_000,
-    });
+  test('Experience and Contact fly there from their worlds', async ({ page }) => {
+    await page.goto('/#mars');
+    await expectLanded(page, 'experience');
+    await page
+      .locator('#experience')
+      .getByRole('link', { name: /résumé/ })
+      .click();
+    await expect(page.locator('.flight__route')).toContainText(/Mars\s*→\s*Venus/);
+    await page.keyboard.press('Enter');
+    await expectLanded(page, 'resume');
+    await page.goto('/#mercury');
+    await expectLanded(page, 'contact');
+    await page.locator('#contact').getByRole('link', { name: 'Résumé' }).click();
+    await expect(page.locator('.flight__route')).toContainText(/Mercury\s*→\s*Venus/);
   });
 });
 

@@ -1,5 +1,5 @@
 import { site } from '../content/site';
-import { ResumeViewer } from './ResumeViewer';
+import { ResumeLink } from './ResumeLink';
 import { Section } from './Section';
 import './Experience.css';
 
@@ -58,11 +58,7 @@ export function Experience() {
       </ol>
 
       <p className="resume-link">
-        <ResumeViewer />
-        <span aria-hidden="true"> · </span>
-        <a className="text-link" href={site.resumeUrl} download="Alex-Shim-Resume.pdf">
-          Download (PDF) ↓
-        </a>
+        <ResumeLink className="text-link">Read the full résumé →</ResumeLink>
       </p>
     </Section>
   );

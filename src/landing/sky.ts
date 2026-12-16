@@ -25,6 +25,8 @@ export const HAND_SKY: Record<WorldKind, SkyItem[]> = {
     { id: 'venus', u: 0.1, v: 0.62, size: 0.009 },
     { id: 'saturn', u: 0.84, v: 0.3, size: 0.007 },
   ],
+  // Venus: nothing shows through the overcast, not even the Sun
+  venera: [],
   // Enceladus: Saturn hangs fixed in the sky; the inner planets are faint points beyond it
   enceladus: [
     { id: 'saturn', u: 0.7, v: 0.52, size: 0.22 },

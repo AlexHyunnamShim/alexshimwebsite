@@ -11,6 +11,7 @@ import type { WorldKind } from './worlds';
  *
  *   toronto    the skyline from Centre Island at night, moonlight on the lake
  *   gale       Mount Sharp from the crater floor after sunset (Curiosity, PIA16768, PIA17936)
+ *   venera     flat slabs of layered rock under a low yellow overcast (Venera 13, 1982)
  *   enceladus  the south polar terrain under Saturn, its rings edge-on, plumes rising (Cassini)
  *   mercury    cratered plains cut by a lobate scarp under a low, huge Sun (MESSENGER)
  *
@@ -1015,6 +1016,197 @@ function Mercury(st: Stage) {
   };
 }
 
+/*
+ * Venus, after Venera 13: under ninety atmospheres there is no sky to see, only a bright, even
+ * overcast low over the ground; the light comes from everywhere at once, so the rock slabs are
+ * lit on top and dark only along their broken edges. The ground is flat plates of layered rock
+ * with fine dark soil between them.
+ */
+function Venera(st: Stage) {
+  const { w, h, hy } = st;
+  const gh = h - hy;
+  // the overcast: long bands, closer together and denser toward the horizon (the haze)
+  const bands: { d: string; o: number; dash: string }[] = [];
+  const rb = rng(61);
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const y = hy * (0.06 + 0.9 * Math.pow(t, 0.7));
+    const pts: Pt[] = [];
+    const ph = rb() * 6;
+    for (let x = -30; x <= w + 30; x += 40)
+      pts.push([x, y + Math.sin(x / (90 + i * 25) + ph) * (4 + t * 3) + (rb() - 0.5) * 3]);
+    bands.push({
+      d: smoothPath(pts),
+      o: 0.4 + 0.5 * t,
+      dash: t > 0.6 ? DOTS.dense : DOTS.medium,
+    });
+  }
+  const haze: Pt[] = [
+    [-10, hy * 0.72],
+    [w + 10, hy * 0.72],
+    [w + 10, hy + 2],
+    [-10, hy + 2],
+  ];
+  const plains: Pt[] = [
+    [-10, hy],
+    [w + 10, hy],
+    [w + 10, h],
+    [-10, h],
+  ];
+  // the slabs: flat, foreshortened plates, wider and thicker the nearer they are
+  const slabs: { top: Pt[]; edge: Pt[] }[] = [];
+  const rs = rng(67);
+  for (let i = 0; i < 24; i++) {
+    const depth = Math.pow(rs(), 1.1);
+    const cy = hy + 3 + depth * gh * 0.92;
+    const sw = (30 + rs() * 120) * (0.3 + depth * 1.6);
+    const sh = sw * (0.08 + depth * 0.14);
+    const cx = rs() * (w + sw) - sw / 2;
+    const thick = Math.max(2, sh * (0.25 + rs() * 0.3));
+    // an irregular plate: corners jittered, the near edge straighter (it's the broken face)
+    const n = 7;
+    const top: Pt[] = [];
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const j = 0.75 + rs() * 0.35;
+      top.push([cx + Math.cos(a) * sw * 0.5 * j, cy + Math.sin(a) * sh * 0.5 * j]);
+    }
+    const front = top.filter(([, y]) => y >= cy).sort((p, q) => p[0] - q[0]);
+    const edge: Pt[] = [
+      ...front,
+      ...front
+        .slice()
+        .reverse()
+        .map(([x, y]): Pt => [x, y + thick]),
+    ];
+    slabs.push({ top, edge });
+  }
+  slabs.sort((a, b) => a.top[0][1] - b.top[0][1]);
+  return {
+    sky: (
+      <g>
+        {/* the overcast glows brightest low down, where the light has come through most cloud */}
+        <defs>
+          <linearGradient id="venera-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--tint-venus)" stopOpacity={0.05} />
+            <stop offset="1" stopColor="var(--tint-venus)" stopOpacity={0.22} />
+          </linearGradient>
+        </defs>
+        <rect x={0} y={0} width={w} height={hy} fill="url(#venera-sky)" />
+        <Dots
+          d={dotsIn(haze, Math.max(5, w / 140), 63, 0.7)}
+          w={1}
+          o={0.35}
+          c="var(--tint-venus)"
+        />
+        {bands.map((b, i) => (
+          <path
+            key={i}
+            d={b.d}
+            {...LINE}
+            stroke="var(--tint-venus)"
+            strokeWidth={1.4}
+            strokeDasharray={b.dash}
+            opacity={b.o}
+          />
+        ))}
+      </g>
+    ),
+    far: (
+      <g>
+        <path d={path(below(profile(w, hy, hy * 0.006, 5, 34), h), true)} fill="var(--bg)" />
+        <path d={smoothPath(profile(w, hy, hy * 0.006, 5, 34))} {...LINE} strokeWidth={1.1} />
+        {/* the soil: fine and dark, packed between the plates */}
+        <Dots d={dotsIn(plains, Math.max(7, w / 110), 71, 0.55)} w={1} o={0.45} />
+      </g>
+    ),
+    mid: (
+      <g>
+        {slabs.map((s, i) => (
+          <g key={i}>
+            <path d={path(s.edge, true)} fill="var(--bg)" />
+            <Dots d={dotsIn(s.edge, 2.4, 400 + i, 0.9)} w={1} o={0.75} />
+            <path d={path(s.top, true)} {...LINE} fill="var(--bg)" strokeWidth={1.2} />
+            {/* lit from everywhere: the top is sparse dots in the overcast's colour */}
+            <Dots
+              d={dotsIn(s.top, Math.max(5, (s.top[2][0] - s.top[5][0]) / 9), 500 + i, 0.5)}
+              w={1.1}
+              o={0.5}
+              c="var(--tint-venus)"
+            />
+            {/* the layers in the broken face */}
+            <path
+              d={path(s.edge.slice(0, s.edge.length / 2).map(([x, y]): Pt => [x, y + 1.5]))}
+              {...LINE}
+              strokeWidth={0.9}
+              strokeDasharray={DOTS.dense}
+              opacity={0.6}
+            />
+          </g>
+        ))}
+      </g>
+    ),
+    near: <g />,
+    object: <Probe st={st} />,
+  };
+}
+
+/**
+ * A lander, built the way the Venus landers were: a pressure sphere sitting in a toothed
+ * crush ring, a dish-shaped drag plate above it, a camera port, an antenna, and a colour chart
+ * on an arm out over the ground.
+ */
+function Probe({ st }: { st: Stage }) {
+  const { ox, oy, os } = st;
+  const g = `translate(${f(ox)} ${f(oy)}) scale(${(os / 100).toFixed(4)})`;
+  const teeth = Array.from({ length: 13 }, (_, i) => -48 + i * 8);
+  return (
+    <g className="place__object" transform={g}>
+      <ellipse cx={0} cy={2} rx={66} ry={7} fill="var(--line)" opacity={0.1} />
+      {/* the crush ring and its teeth */}
+      <path {...LINE} d="M-52,0 L52,0 L46,-14 L-46,-14 Z" fill="var(--bg)" strokeWidth={1.5} />
+      {teeth.map((x) => (
+        <path key={x} d={`M${x},0 l4,-6 l4,6`} {...LINE} strokeWidth={1} opacity={0.8} />
+      ))}
+      {/* the pressure sphere */}
+      <circle {...LINE} cx={0} cy={-46} r={34} fill="var(--bg)" strokeWidth={1.6} />
+      <path d="M-34,-46 Q0,-36 34,-46" {...LINE} strokeWidth={1} opacity={0.7} />
+      <Dots
+        d={dotsIn(
+          Array.from({ length: 14 }, (_, k): Pt => {
+            const a = -Math.PI * 0.1 + (k / 13) * Math.PI * 0.75;
+            return [Math.cos(a) * 32, -46 + Math.sin(a) * 32];
+          }),
+          3,
+          811,
+          0.9,
+        )}
+        w={1}
+        o={0.65}
+      />
+      {/* the camera port, looking out at the ground */}
+      <circle {...LINE} cx={-18} cy={-38} r={6} strokeWidth={1.2} />
+      <circle cx={-18} cy={-38} r={2} fill="var(--glow)" />
+      {/* the drag plate */}
+      <path
+        {...LINE}
+        d="M-56,-86 Q0,-72 56,-86 L46,-92 Q0,-82 -46,-92 Z"
+        fill="var(--bg)"
+        strokeWidth={1.4}
+      />
+      <path d="M-6,-80 L-6,-74 M6,-80 L6,-74" {...LINE} strokeWidth={1.2} />
+      {/* the antenna */}
+      <path d="M0,-90 L0,-128" {...LINE} strokeWidth={1.4} />
+      <path {...LINE} d="M-8,-118 L0,-130 L8,-118" strokeWidth={1} />
+      <circle cx={0} cy={-131} r={2.6} fill="var(--glow)" />
+      {/* the colour chart on its arm, out over the ground */}
+      <path d="M34,-14 L70,-22" {...LINE} strokeWidth={1.2} />
+      <path {...LINE} d="M66,-30 L92,-34 L94,-24 L68,-20 Z" fill="var(--bg)" strokeWidth={1.1} />
+      <path d="M73,-30 L74,-21 M80,-31 L81,-22 M87,-32 L88,-23" {...LINE} strokeWidth={0.9} />
+    </g>
+  );
+}
+
 /** A relay station: a dish on a tripod, turned toward Earth, and the radio console. */
 function Radio({ st }: { st: Stage }) {
   const { ox, oy, os } = st;
@@ -1053,13 +1245,14 @@ const PLACES: Record<
 > = {
   toronto: Toronto,
   gale: Gale,
+  venera: Venera,
   enceladus: Enceladus,
   mercury: Mercury,
 };
 
 /** The sky's ordinary bodies for a place (its own fixture, like Saturn, is drawn by the place). */
 function SkyItems({ kind, w, hy }: { kind: WorldKind; w: number; hy: number }) {
-  if (kind === 'enceladus' || kind === 'mercury') return null;
+  if (kind === 'enceladus' || kind === 'mercury' || kind === 'venera') return null;
   return (
     <>
       {HAND_SKY[kind].map((it) => (

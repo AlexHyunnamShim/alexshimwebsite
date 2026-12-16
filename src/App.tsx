@@ -5,6 +5,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Projects } from './components/Projects';
+import { Resume } from './components/Resume';
 import { SpaceScene } from './components/SpaceScene/SpaceScene';
 import type { Destination } from './components/SpaceScene/planetData';
 import { DestinationContext } from './state/destination';
@@ -17,6 +18,7 @@ import type { SectionId } from './landing/worlds';
 const SECTIONS: [SectionId, ComponentType][] = [
   ['about', About],
   ['experience', Experience],
+  ['resume', Resume],
   ['projects', Projects],
   ['contact', Contact],
 ];

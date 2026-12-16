@@ -4,7 +4,7 @@ import './Projects.css';
 
 export function Projects() {
   return (
-    <Section id="projects" index="03" title="Projects">
+    <Section id="projects" index="04" title="Projects">
       <ul className="projects">
         {site.projects.map((project) => (
           <li key={project.name} className="project">

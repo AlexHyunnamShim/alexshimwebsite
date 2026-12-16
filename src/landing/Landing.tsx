@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RacerSide } from '../components/SpaceScene/Racer';
-import { site } from '../content/site';
 import { useLanding } from './LandingProvider';
 import { Place, type Stage } from './places';
 import { SECTION_IDS, type SectionId, WORLDS } from './worlds';
@@ -133,11 +132,6 @@ export function Landing({ section, children }: { section: SectionId; children: R
               </a>
             </li>
           ))}
-          <li>
-            <a className="mono-meta" href={site.resumeUrl} download="Alex-Shim-Resume.pdf">
-              Résumé ↓
-            </a>
-          </li>
         </ul>
       </nav>
       {children}

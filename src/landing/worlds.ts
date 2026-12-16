@@ -1,10 +1,10 @@
 import type { PlanetId } from '../components/SpaceScene/planetData';
 
-/** The sections that live on a world. The résumé is a download, reachable from every landing. */
-export type SectionId = 'about' | 'experience' | 'projects' | 'contact';
-export const SECTION_IDS: SectionId[] = ['about', 'experience', 'projects', 'contact'];
+/** The sections that live on a world. */
+export type SectionId = 'about' | 'experience' | 'resume' | 'projects' | 'contact';
+export const SECTION_IDS: SectionId[] = ['about', 'experience', 'resume', 'projects', 'contact'];
 
-export type WorldKind = 'toronto' | 'gale' | 'enceladus' | 'mercury';
+export type WorldKind = 'toronto' | 'gale' | 'venera' | 'enceladus' | 'mercury';
 
 export interface World {
   section: SectionId;
@@ -43,6 +43,16 @@ export const WORLDS: Record<SectionId, World> = {
     kind: 'gale',
     reference:
       "Curiosity's Mastcam panoramas of Mount Sharp's layered slopes; Earth as an evening star (sol 529, 2014).",
+  },
+  resume: {
+    section: 'resume',
+    device: 'Lander archive',
+    title: 'Résumé',
+    planet: 'venus',
+    place: 'Phoebe Regio, Venus',
+    kind: 'venera',
+    reference:
+      "Venera 13's panoramas (1982): flat slabs of layered rock under a thick yellow overcast; no sky beyond the clouds.",
   },
   projects: {
     section: 'projects',

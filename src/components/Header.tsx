@@ -24,8 +24,8 @@ export function Header() {
             </li>
           ))}
           <li>
-            <a href={site.resumeUrl} download="Alex-Shim-Resume.pdf" className="mono-meta">
-              Résumé ↓
+            <a href="#resume" className="mono-meta">
+              Résumé
             </a>
           </li>
         </ul>

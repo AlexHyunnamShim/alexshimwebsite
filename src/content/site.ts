@@ -175,6 +175,8 @@ export const site = {
   ] satisfies ProjectItem[],
 
   resumeUrl: '/Alex-Shim-Resume.pdf',
+  /** The PDF's pages and their shape (US Letter), so their space is kept before they're drawn. */
+  resumePages: { count: 1, width: 612, height: 792 },
 
   contact: {
     intro:
@@ -184,7 +186,7 @@ export const site = {
       { label: '226-978-7107', href: 'tel:+12269787107', icon: 'phone' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/alexhyunnamshim', icon: 'linkedin' },
       { label: 'GitHub', href: 'https://github.com/AlexHyunnamShim', icon: 'github' },
-      { label: 'Résumé', href: '/Alex-Shim-Resume.pdf', icon: 'file' },
+      { label: 'Résumé', href: '#resume', icon: 'file' },
     ] satisfies ContactLink[],
   },
 };

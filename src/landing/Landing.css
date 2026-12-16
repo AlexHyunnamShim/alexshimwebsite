@@ -24,6 +24,9 @@ html.is-landed {
 .landing[data-kind='gale'] .landing__site {
   --ground: var(--tint-mars);
 }
+.landing[data-kind='venera'] .landing__site {
+  --ground: var(--tint-venus);
+}
 .landing[data-kind='enceladus'] .landing__site {
   --ground: var(--tint-uranus);
 }
